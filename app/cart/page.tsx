@@ -180,6 +180,9 @@ export default function CartPage() {
         tr: orderReference,
       }).toString()}`
     : "";
+  const paymentShareUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Hi Apna Pitara, I have completed UPI payment for order ${orderReference} of ${currency.format(subtotal)}. Please verify it.`,
+  )}`;
 
   useEffect(() => {
     if (paymentStage !== "payment" || !paymentUri) return;
@@ -326,18 +329,49 @@ export default function CartPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffdf9] px-4 py-8 text-[#30251f] sm:px-6 sm:py-12">
-      <div className="mx-auto max-w-5xl">
-        <Link
-          href="/"
-          className="text-sm font-medium text-[#6e263c] underline underline-offset-4"
+    <main
+      className={
+        paymentStage === "submitted"
+          ? "payment-confirmation-page relative isolate flex h-svh items-center justify-center overflow-hidden px-3 py-2 text-[#30251f] sm:px-5"
+          : "min-h-screen bg-[#fffdf9] px-4 py-8 text-[#30251f] sm:px-6 sm:py-12"
+      }
+    >
+      {paymentStage === "submitted" && (
+        <div
+          aria-hidden="true"
+          className="payment-confirmation-backdrop pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
-          ← Continue shopping
-        </Link>
+          <Image
+            src="/apna-pitara-logo.png"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="payment-confirmation-logo object-contain"
+          />
+        </div>
+      )}
+      <div
+        className={`relative z-10 mx-auto w-full max-w-5xl ${
+          paymentStage === "submitted"
+            ? "payment-confirmation-card shrink-0"
+            : ""
+        }`}
+      >
+        {paymentStage !== "submitted" && (
+          <>
+            <Link
+              href="/"
+              className="text-sm font-medium text-[#6e263c] underline underline-offset-4"
+            >
+              ← Continue shopping
+            </Link>
 
-        <h1 className="mt-6 font-serif text-3xl text-[#6e263c] sm:text-4xl">
-          Your shopping bag
-        </h1>
+            <h1 className="mt-6 font-serif text-3xl text-[#6e263c] sm:text-4xl">
+              Your shopping bag
+            </h1>
+          </>
+        )}
 
         {storageError && (
           <p
@@ -419,36 +453,207 @@ export default function CartPage() {
                 onClick={handlePaymentConfirmation}
                 className="bg-[#6e263c] px-5 py-3 text-xs font-semibold tracking-widest text-white transition-colors hover:bg-[#531b2d]"
               >
-                I HAVE PAID
+                I HAVE PAID(मैंने पेमेंट कर दिया है)
               </button>
             </div>
           </section>
         ) : paymentStage === "submitted" ? (
-          <section className="mt-8 border border-[#eee3da] bg-white px-5 py-12 text-center sm:py-16">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-2xl text-amber-800">
-              …
+          <section className="payment-confirmation-panel overflow-hidden rounded-lg border border-[#eee3da] bg-white shadow-sm">
+            <header className="payment-confirmation-header px-5 pb-5 pt-7 text-center sm:px-8 sm:pt-8">
+              <div className="payment-confirmation-clock relative mx-auto flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-[#fff2c9] text-[#30251f]">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-10 w-10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7v5h4" />
+                </svg>
+                <span className="absolute -right-3 top-2 h-0.5 w-2.5 rotate-[-40deg] bg-[#8b461e]" />
+                <span className="absolute -right-4 top-6 h-0.5 w-2.5 rotate-[-10deg] bg-[#8b461e]" />
+                <span className="absolute -right-3 top-10 h-0.5 w-2.5 rotate-[25deg] bg-[#8b461e]" />
+              </div>
+              <h2 className="payment-confirmation-title mt-2 font-serif text-2xl font-bold text-[#8e123b] sm:text-3xl">
+                Payment Verification Pending
+              </h2>
+              <p className="payment-confirmation-thanks mt-1 font-serif text-base font-semibold text-[#514a55] sm:text-lg">
+                Thank you for shopping with Apna Pitara!
+              </p>
+              <p className="payment-confirmation-description mx-auto mt-1 max-w-2xl text-sm leading-5 text-gray-600">
+                Your payment confirmation is awaiting manual verification. We
+                will confirm your order once we verify that the amount has been
+                received.
+              </p>
+            </header>
+
+            <div className="payment-confirmation-content grid gap-4 px-5 pb-5 sm:px-8 md:grid-cols-[1.2fr_0.95fr]">
+              <dl
+                id="order-status"
+                className="payment-confirmation-order rounded-lg border border-[#eee3da] px-4 sm:px-5"
+              >
+                <div className="payment-confirmation-row flex min-h-[3.5rem] items-center gap-4 border-b border-[#eee3da] py-2.5">
+                  <span className="payment-confirmation-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf0ed] text-[#873c2c]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="6" y="3.5" width="12" height="17" rx="1.5" />
+                      <path d="M9 8h6M9 12h6M9 16h4" />
+                    </svg>
+                  </span>
+                  <dt className="flex-1 text-sm text-gray-600">Order ID</dt>
+                  <dd className="text-sm font-semibold text-[#171717]">{orderReference}</dd>
+                </div>
+                <div className="payment-confirmation-row flex min-h-[3.5rem] items-center gap-4 border-b border-[#eee3da] py-2.5">
+                  <span className="payment-confirmation-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf0ed] text-[#873c2c]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 7H8m0 0 3-3M8 7l3 3m-3 4h8m0 0-3-3m3 3-3 3" />
+                      <path d="M5 4h14v16H5z" />
+                    </svg>
+                  </span>
+                  <dt className="flex-1 text-sm text-gray-600">Order Amount</dt>
+                  <dd className="font-serif text-xl font-bold text-[#8e123b]">{currency.format(subtotal)}</dd>
+                </div>
+                <div className="payment-confirmation-row flex min-h-[3.5rem] items-center gap-4 border-b border-[#eee3da] py-2.5">
+                  <span className="payment-confirmation-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf0ed] text-[#873c2c]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3.5" y="5" width="17" height="14" rx="2" />
+                      <path d="M3.5 9h17m-12 5h3" />
+                    </svg>
+                  </span>
+                  <dt className="flex-1 text-sm text-gray-600">Payment Status</dt>
+                  <dd className="inline-flex items-center gap-2 rounded-lg bg-[#fff3ce] px-3 py-2 text-xs font-semibold text-[#744115]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                    Pending verification
+                  </dd>
+                </div>
+                <div className="payment-confirmation-row flex min-h-[3.5rem] items-center gap-4 py-2.5">
+                  <span className="payment-confirmation-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbf0ed] text-[#873c2c]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+                      <path d="m4.5 7.7 7.5 4.4 7.5-4.4M12 12v8.5m-4-15 8 4.5" />
+                    </svg>
+                  </span>
+                  <dt className="flex-1 text-sm text-gray-600">Order Status</dt>
+                  <dd className="inline-flex items-center gap-2 rounded-lg bg-[#ffe0e0] px-3 py-2 text-xs font-semibold text-[#30251f]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5m0 4h.01" />
+                    </svg>
+                    Not confirmed
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="space-y-3">
+                <div className="payment-confirmation-next rounded-lg bg-[#fff5f4] p-4">
+                  <h3 className="font-serif text-base font-bold text-[#8e123b]">
+                    What happens next?
+                  </h3>
+                  <ol className="payment-confirmation-steps mt-2 space-y-2.5">
+                    <li className="flex gap-3 text-xs leading-4 text-gray-600">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e997a1] text-sm font-semibold text-white">1</span>
+                      <span>We will check your UPI payment in our account.</span>
+                    </li>
+                    <li className="flex gap-3 text-xs leading-4 text-gray-600">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e997a1] text-sm font-semibold text-white">2</span>
+                      <span>Once verified, we will confirm your order and update its status.</span>
+                    </li>
+                    <li className="flex gap-3 text-xs leading-4 text-gray-600">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e997a1] text-sm font-semibold text-white">3</span>
+                      <span>You will receive an order confirmation from Apna Pitara.</span>
+                    </li>
+                  </ol>
+                </div>
+                <div className="payment-confirmation-tip flex gap-3 rounded-lg bg-[#fff8e4] p-3.5">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-7 w-7 shrink-0 text-[#9b5b13]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 18h6m-5 3h4m-2-20a7 7 0 0 0-4 12.7c.8.6 1 1.2 1 2.3h6c0-1.1.2-1.7 1-2.3A7 7 0 0 0 12 1Z" />
+                  </svg>
+                  <div>
+                    <h3 className="font-serif text-sm font-bold text-[#8e123b]">
+                      Keep your transaction details handy
+                    </h3>
+                    <p className="mt-1 text-xs leading-4 text-gray-600">
+                      If needed, share your UPI transaction reference (UTR) with
+                      us on WhatsApp for faster verification.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h2 className="mt-5 font-serif text-2xl text-[#6e263c] sm:text-3xl">
-              Payment awaiting verification
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-600">
-              You told us you completed the UPI payment. This website cannot
-              verify the transfer, so your order is not confirmed until the
-              payment is checked.
-            </p>
-            <p className="mt-5 text-sm text-gray-600">
-              Order reference:{" "}
-              <span className="font-semibold text-[#30251f]">
-                {orderReference}
-              </span>
-            </p>
-            <p className="mt-2 font-semibold">{currency.format(subtotal)}</p>
-            <Link
-              href="/"
-              className="mt-7 inline-flex bg-[#6e263c] px-6 py-3 text-xs font-semibold tracking-widest text-white transition-colors hover:bg-[#531b2d]"
-            >
-              FINISH
-            </Link>
+
+            <div className="payment-confirmation-actions flex flex-col justify-center gap-3 px-5 pb-6 sm:flex-row sm:px-8">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#8e123b] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#6e263c]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m3 11 9-8 9 8M5.5 9v11h5v-6h3v6h5V9" />
+                </svg>
+                Continue Shopping
+              </Link>
+              <a
+                href="#order-status"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#a84b67] px-5 py-3 text-sm font-semibold text-[#8e123b] transition-colors hover:bg-[#fff5f4]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+                  <path d="m4.5 7.7 7.5 4.4 7.5-4.4M12 12v9" />
+                </svg>
+                Track Order
+              </a>
+              <a
+                href={paymentShareUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#a84b67] px-5 py-3 text-sm font-semibold text-[#8e123b] transition-colors hover:bg-[#fff5f4]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#25a95a]" fill="currentColor">
+                  <path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.3 4.7 4.8-1.3A9.9 9.9 0 1 0 12.04 2Zm0 18a8 8 0 0 1-4.08-1.12l-.29-.17-2.85.77.76-2.78-.19-.3A8.05 8.05 0 1 1 12.04 20Zm4.42-6.02c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.18-.71-.63-1.19-1.41-1.33-1.65-.14-.24-.01-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.1.15 1.51.09.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
+                </svg>
+                <span>
+                  Share Payment Details
+                  <span className="block text-[10px] font-normal">on WhatsApp</span>
+                </span>
+              </a>
+            </div>
+
+            <footer className="payment-confirmation-footer grid gap-4 border-t border-[#eee3da] bg-[#fffdfa] px-5 py-4 text-center sm:grid-cols-3 sm:px-8">
+              <div className="flex items-center justify-center gap-3 text-left">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-[#a51f4a]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <p className="text-xs font-semibold text-gray-800">
+                  Secure UPI payment
+                  <span className="mt-0.5 block font-normal text-gray-600">Your payment is being verified.</span>
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-3 border-y border-[#eee3da] py-3 text-left sm:border-y-0 sm:border-x sm:px-3 sm:py-0">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-[#a51f4a]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13H2v4h4v-5H4Zm16 0h2v4h-4v-5h2ZM18 18c-1 2-3 3-6 3" />
+                </svg>
+                <p className="text-xs font-semibold text-gray-800">
+                  Need help?
+                  <span className="mt-0.5 block font-normal text-gray-600">Share your payment details on WhatsApp.</span>
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-3 text-left">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-[#a51f4a]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                <p className="text-xs font-semibold text-gray-800">
+                  Verification in progress
+                  <span className="mt-0.5 block font-normal text-gray-600">We’ll update your order once verified.</span>
+                </p>
+              </div>
+            </footer>
           </section>
         ) : items.length === 0 ? (
           <section className="mt-8 border border-[#eee3da] bg-white px-5 py-12 text-center sm:py-16">
