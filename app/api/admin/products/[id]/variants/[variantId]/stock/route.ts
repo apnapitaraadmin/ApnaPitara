@@ -18,9 +18,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const body = await readJsonObject(request);
   if (!body || !Number.isSafeInteger(body.new_quantity) ||
       (body.new_quantity as number) < 0 ||
+      (body.new_quantity as number) > 999 ||
       (body.remarks !== undefined && typeof body.remarks !== "string") ||
       (typeof body.remarks === "string" && body.remarks.length > 500)) {
-    return apiError(400, "VALIDATION_ERROR", "Enter a non-negative stock quantity and remarks up to 500 characters.");
+    return apiError(400, "VALIDATION_ERROR", "Enter a stock quantity from 0 to 999 and remarks up to 500 characters.");
   }
 
   const { error } = await auth.supabase.rpc("admin_update_variant_stock", {

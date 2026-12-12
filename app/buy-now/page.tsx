@@ -23,7 +23,7 @@ export default function BuyNowPage() {
           onClick={clearBuyNow}
           className="text-sm font-medium text-[#6e263c] underline underline-offset-4"
         >
-          ← Continue shopping
+          &larr; Back to home
         </Link>
 
         <h1 className="mt-6 font-serif text-3xl text-[#6e263c] sm:text-4xl">

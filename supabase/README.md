@@ -9,20 +9,30 @@
    admin-only write policies, public read access for published products and
    variants, private media-bucket policies, and transaction-safe product,
    variant, and stock RPCs. It creates product codes as `PRD-000001` and
-   generates variant SKUs in PostgreSQL.
-3. If a `product-media` bucket already exists, it must be private. The migration
+   generates variant SKUs in PostgreSQL. Apply
+   `migrations/20261211164500_admin_product_variant_generated_status.sql`
+   afterward to keep variant status derived from quantity in schemas where
+   `product_variants.status` is a generated column.
+3. Apply `migrations/20261211170000_product_varieties.sql` and
+   `migrations/20261211171500_limit_product_varieties.sql` to configure the
+   admin-readable list with `Saree` and `Suit`. New products must use one of
+   those values; existing products with other varieties remain unchanged.
+4. Apply `migrations/20261211173000_product_variant_input_validation.sql` to
+   enforce whole-rupee prices from 100 to 50,000, quantity up to 999, and
+   optional variant sizes.
+5. If a `product-media` bucket already exists, it must be private. The migration
    stops rather than making an existing public bucket private without review.
    The migration removes policies explicitly scoped to this bucket and stops
    if it finds an unscoped or permissive storage policy. Review any existing
    `storage.objects` policies before applying. The application allows images
    up to 8 MB (10 per product) and one MP4 video up to 50 MB. Uploads and
    previews require an authenticated admin.
-4. Create administrator accounts through Supabase Auth. In a trusted
+6. Create administrator accounts through Supabase Auth. In a trusted
    administrator-only environment, set each approved user's `app_metadata`
    role to `admin`; never grant this role from user-editable metadata or a
    public sign-up flow. Have the administrator sign in again after changing the
    role so the JWT includes the updated claim.
-5. Keep the Supabase publishable key in the existing public environment
+7. Keep the Supabase publishable key in the existing public environment
    configuration. Do not put a service-role key in this application.
 
 ### Product creation reports a missing RPC
@@ -75,6 +85,15 @@ The customer-management migration supports the supplied schema when the
 exist, provided their columns match the supplied definitions. It adds the
 admin indexes, policies, and order-statistics view without creating duplicate
 tables.
+
+Apply `migrations/20261211180542_customer_mobile_otp_profile.sql` after the
+customer-management migration to support storefront customer registration and
+mobile OTP login. It adds customer name/address fields, customer-only profile
+reads, and a verified-phone profile RPC; it does not grant customers direct
+write access to customer records. Enable phone sign-in and configure an SMS
+provider in Supabase Auth. Set the project's SMS OTP length to four digits to
+match the storefront form; Supabase's default is six digits, which will not
+verify in this form.
 
 Order seller-notification APIs upsert seller fulfilments and their item links.
 Apply `migrations/20261106160000_admin_order_fulfilment_upsert_indexes.sql`

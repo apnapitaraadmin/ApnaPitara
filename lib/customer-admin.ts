@@ -43,12 +43,12 @@ export function parseAddressInput(value: unknown, partial = false) {
   if (!isRecord(value)) return null;
   const allowedFields = [
     "address_type", "recipient_name", "mobile_number", "house_number",
-    "street", "landmark", "city", "state", "pincode", "is_default",
+    "street", "landmark", "city", "district", "state", "pincode", "is_default",
   ];
   if (Object.keys(value).some((key) => !allowedFields.includes(key))) return null;
   const result: Record<string, string | boolean | null> = {};
   const requiredTextFields = [
-    "recipient_name", "mobile_number", "house_number", "street", "city", "state", "pincode",
+    "recipient_name", "mobile_number", "street", "city", "state", "pincode",
   ];
   if (!partial && requiredTextFields.some((key) => value[key] === undefined)) return null;
 
@@ -68,6 +68,17 @@ export function parseAddressInput(value: unknown, partial = false) {
     } else {
       result[field] = text;
     }
+  }
+  for (const field of ["house_number", "district"]) {
+    if (value[field] === undefined) {
+      if (!partial) result[field] = null;
+      continue;
+    }
+    if (value[field] !== null && typeof value[field] !== "string") return null;
+    const text = typeof value[field] === "string" ? value[field].trim() : "";
+    const maxLength = field === "house_number" ? 160 : 120;
+    if (text.length > maxLength) return null;
+    result[field] = text || null;
   }
   if (value.address_type !== undefined) {
     if (typeof value.address_type !== "string" ||

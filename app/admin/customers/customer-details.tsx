@@ -18,10 +18,11 @@ type Address = {
   address_type: "home" | "office" | "other";
   recipient_name: string;
   mobile_number: string;
-  house_number: string;
+  house_number: string | null;
   street: string;
   landmark: string | null;
   city: string;
+  district: string | null;
   state: string;
   pincode: string;
   is_default: boolean;
@@ -70,6 +71,7 @@ type AddressDraft = {
   street: string;
   landmark: string;
   city: string;
+  district: string;
   state: string;
   pincode: string;
   is_default: boolean;
@@ -83,6 +85,7 @@ const emptyAddress = (): AddressDraft => ({
   street: "",
   landmark: "",
   city: "",
+  district: "",
   state: "",
   pincode: "",
   is_default: false,
@@ -217,10 +220,11 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
       address_type: address.address_type,
       recipient_name: address.recipient_name,
       mobile_number: address.mobile_number,
-      house_number: address.house_number,
+      house_number: address.house_number ?? "",
       street: address.street,
       landmark: address.landmark ?? "",
       city: address.city,
+      district: address.district ?? "",
       state: address.state,
       pincode: address.pincode,
       is_default: address.is_default,
@@ -334,7 +338,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
             {addresses.map((address) => <article key={address.id} className="border border-[#eee3da] bg-[#fffdf9] p-4">
               <div className="flex justify-between gap-3"><h3 className="font-semibold capitalize text-[#6e263c]">{address.address_type}{address.is_default ? " · Default" : ""}</h3><span className="text-xs text-gray-500">{address.mobile_number}</span></div>
               <p className="mt-2 text-sm">{address.recipient_name}</p>
-              <p className="text-sm text-gray-600">{[address.house_number, address.street, address.landmark, address.city, address.state, address.pincode].filter(Boolean).join(", ")}</p>
+              <p className="text-sm text-gray-600">{[address.house_number, address.street, address.landmark, address.city, address.district, address.state, address.pincode].filter(Boolean).join(", ")}</p>
               <div className="mt-3 flex gap-4 text-xs"><button type="button" onClick={() => editAddress(address)} className="text-[#6e263c] underline">Edit</button><button type="button" disabled={saving} onClick={() => void deleteAddress(address)} className="text-red-700 underline disabled:opacity-50">Delete</button></div>
             </article>)}
           </div>
@@ -344,10 +348,11 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
               <label className="text-xs font-medium">Type<select value={addressDraft.address_type} onChange={(event) => setAddressDraft({ ...addressDraft, address_type: event.target.value as AddressDraft["address_type"] })} className="mt-1 w-full border border-[#e5d8cf] bg-white px-2 py-2 text-sm"><option value="home">Home</option><option value="office">Office</option><option value="other">Other</option></select></label>
               <label className="text-xs font-medium">Recipient<input required maxLength={160} value={addressDraft.recipient_name} onChange={(event) => setAddressDraft({ ...addressDraft, recipient_name: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium">Mobile<input required type="tel" pattern="[0-9+() -]{10,20}" value={addressDraft.mobile_number} onChange={(event) => setAddressDraft({ ...addressDraft, mobile_number: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
-              <label className="text-xs font-medium">House / flat<input required maxLength={160} value={addressDraft.house_number} onChange={(event) => setAddressDraft({ ...addressDraft, house_number: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
+              <label className="text-xs font-medium">House / flat<input maxLength={160} value={addressDraft.house_number} onChange={(event) => setAddressDraft({ ...addressDraft, house_number: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium sm:col-span-2">Street / locality<input required maxLength={240} value={addressDraft.street} onChange={(event) => setAddressDraft({ ...addressDraft, street: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium">Landmark<input maxLength={240} value={addressDraft.landmark} onChange={(event) => setAddressDraft({ ...addressDraft, landmark: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium">City<input required maxLength={120} value={addressDraft.city} onChange={(event) => setAddressDraft({ ...addressDraft, city: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
+              <label className="text-xs font-medium">District<input maxLength={120} value={addressDraft.district} onChange={(event) => setAddressDraft({ ...addressDraft, district: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium">State<input required maxLength={120} value={addressDraft.state} onChange={(event) => setAddressDraft({ ...addressDraft, state: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
               <label className="text-xs font-medium">PIN code<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={addressDraft.pincode} onChange={(event) => setAddressDraft({ ...addressDraft, pincode: event.target.value.replace(/\D/g, "").slice(0, 6) })} className="mt-1 w-full border border-[#e5d8cf] px-2 py-2 text-sm" /></label>
             </div>

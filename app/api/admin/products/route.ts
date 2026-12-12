@@ -9,7 +9,12 @@ const pageSize = 10;
 const allowedStatuses = ["draft", "published", "archived"] as const;
 const allowedStockStatuses = ["in_stock", "out_of_stock"] as const;
 
-function databaseErrorResponse(error: { code?: string }) {
+function databaseErrorResponse(error: {
+  code?: string;
+  message?: string;
+  details?: string;
+  hint?: string;
+}) {
   if (error.code === "PGRST202") {
     return apiError(
       503,
@@ -36,13 +41,20 @@ function databaseErrorResponse(error: { code?: string }) {
   if (error.code === "22023" || error.code === "23514" || error.code === "22P02") {
     return apiError(400, "VALIDATION_ERROR", "Check the product details and try again.");
   }
-  return apiError(500, "DATABASE_ERROR", "The product request could not be completed.");
+  const detail = error.message?.trim();
+  return apiError(
+    500,
+    "DATABASE_ERROR",
+    detail
+      ? `The product request could not be completed: ${detail}`
+      : "The product request could not be completed.",
+  );
 }
 
 function validVariant(value: unknown): value is {
   id?: string;
   colour: string;
-  size: string;
+  size?: string | null;
   quantity: number;
   mrp: number;
   selling_price: number;
@@ -56,17 +68,19 @@ function validVariant(value: unknown): value is {
     typeof variant.colour === "string" &&
     variant.colour.trim().length > 0 &&
     variant.colour.trim().length <= 60 &&
-    typeof variant.size === "string" &&
-    variant.size.trim().length > 0 &&
-    variant.size.trim().length <= 40 &&
+    (variant.size === undefined || variant.size === null ||
+      (typeof variant.size === "string" && variant.size.trim().length <= 40)) &&
     Number.isSafeInteger(variant.quantity) &&
-    (variant.quantity as number) >= 0 &&
+    (variant.quantity as number) >= 1 &&
+    (variant.quantity as number) <= 999 &&
     typeof variant.mrp === "number" &&
-    Number.isFinite(variant.mrp) &&
-    variant.mrp > 0 &&
+    Number.isInteger(variant.mrp) &&
+    variant.mrp >= 100 &&
+    variant.mrp <= 50_000 &&
     typeof variant.selling_price === "number" &&
-    Number.isFinite(variant.selling_price) &&
-    variant.selling_price > 0 &&
+    Number.isInteger(variant.selling_price) &&
+    variant.selling_price >= 100 &&
+    variant.selling_price <= 50_000 &&
     variant.selling_price <= variant.mrp &&
     (variant.remarks === undefined ||
       (typeof variant.remarks === "string" && variant.remarks.length <= 500))
@@ -136,9 +150,8 @@ export async function GET(request: Request) {
     return apiError(500, "PRODUCT_LIST_FAILED", "Could not load products.");
   }
   const { data: categoryRows, error: categoryError } = await auth.supabase
-    .from("products")
+    .from("product_varieties")
     .select("variety")
-    .not("variety", "is", null)
     .order("variety")
     .limit(1000);
   if (categoryError) {
@@ -220,7 +233,9 @@ export async function POST(request: Request) {
     return apiError(400, "VALIDATION_ERROR", "Check the required product fields and variants.");
   }
 
-  const combinations = body.variants.map((variant) => `${variant.colour.trim().toLowerCase()}\0${variant.size.trim().toLowerCase()}`);
+  const combinations = body.variants.map((variant) =>
+    `${variant.colour.trim().toLowerCase()}\0${(variant.size ?? "").trim().toLowerCase()}`,
+  );
   if (new Set(combinations).size !== combinations.length) {
     return apiError(400, "DUPLICATE_VARIANT", "Each colour and size combination must be unique.");
   }

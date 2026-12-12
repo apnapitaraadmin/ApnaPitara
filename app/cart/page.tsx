@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useCart, type CartItem } from "./cart-context";
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -105,6 +107,15 @@ function isPostalLookupResponse(
   );
 }
 
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getResumeCheckoutFromLocation() {
+  return new URLSearchParams(window.location.search).get("checkout") === "1";
+}
+
 function CartProductImage({ item }: { item: CartItem }) {
   const [hasError, setHasError] = useState(false);
 
@@ -136,14 +147,22 @@ function CartProductImage({ item }: { item: CartItem }) {
 }
 
 export default function CartPage() {
+  const router = useRouter();
+  const resumeCheckout = useSyncExternalStore(
+    subscribeToLocation,
+    getResumeCheckoutFromLocation,
+    () => false,
+  );
   const {
     items,
     storageError,
     increaseQuantity,
     decreaseQuantity,
     removeItem,
+  
   } = useCart();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const checkoutShown = checkoutOpen || resumeCheckout;
   const [addressExpanded, setAddressExpanded] = useState(true);
   const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress>({
     firstName: "",
@@ -160,6 +179,7 @@ export default function CartPage() {
   const [postalLookupMessage, setPostalLookupMessage] = useState("");
   const [postalLookupLoading, setPostalLookupLoading] = useState(false);
   const [addressSaved, setAddressSaved] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState("");
   const [paymentStage, setPaymentStage] = useState<
     "cart" | "payment" | "submitted"
   >("cart");
@@ -183,6 +203,59 @@ export default function CartPage() {
   const paymentShareUrl = `https://wa.me/?text=${encodeURIComponent(
     `Hi Apna Pitara, I have completed UPI payment for order ${orderReference} of ${currency.format(subtotal)}. Please verify it.`,
   )}`;
+
+  useEffect(() => {
+    if (!checkoutShown) return;
+
+    let isCancelled = false;
+    void fetch("/api/customer/profile", { cache: "no-store" })
+      .then(async (response) => {
+        const payload: unknown = await response.json();
+        if (response.status === 401) {
+          router.replace(
+            `/account/login?next=${encodeURIComponent("/cart?checkout=1")}`,
+          );
+          return;
+        }
+        if (!response.ok) {
+          const message =
+            isRecord(payload) && typeof payload.message === "string"
+              ? payload.message
+              : "Your saved customer details could not be loaded.";
+          throw new Error(message);
+        }
+        if (!isRecord(payload) || !isRecord(payload.data)) {
+          throw new Error("The customer profile response was invalid.");
+        }
+
+        const profile = payload.data.profile;
+        if (payload.data.hasProfile && isRecord(profile) && !isCancelled) {
+          setDeliveryAddress({
+            firstName: typeof profile.firstName === "string" ? profile.firstName : "",
+            lastName: typeof profile.lastName === "string" ? profile.lastName : "",
+            mobile: typeof profile.mobile === "string" ? profile.mobile : "",
+            state: typeof profile.state === "string" ? profile.state : "",
+            district: typeof profile.district === "string" ? profile.district : "",
+            pincode: typeof profile.pincode === "string" ? profile.pincode : "",
+            town: typeof profile.town === "string" ? profile.town : "",
+            locality: typeof profile.locality === "string" ? profile.locality : "",
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) return;
+        console.error("Could not load the customer delivery details.", error);
+        setProfileLoadError(
+          error instanceof Error
+            ? error.message
+            : "Your saved customer details could not be loaded.",
+        );
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [checkoutShown, router]);
 
   useEffect(() => {
     if (paymentStage !== "payment" || !paymentUri) return;
@@ -328,6 +401,32 @@ export default function CartPage() {
     setPaymentStage("submitted");
   }
 
+  async function handleProceedToCheckout() {
+    setProfileLoadError("");
+    try {
+      const { data, error } = await createSupabaseBrowserClient().auth.getSession();
+      if (error) throw error;
+      if (!data.session) {
+        router.push(
+          `/account/login?next=${encodeURIComponent("/cart?checkout=1")}`,
+        );
+        return;
+      }
+
+      setCheckoutOpen(true);
+      window.setTimeout(() => {
+        document
+          .getElementById("delivery-address")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 0);
+    } catch (error) {
+      console.error("Could not verify the customer session for checkout.", error);
+      setProfileLoadError(
+        "Your sign-in could not be checked. Please refresh the page and try again.",
+      );
+    }
+  }
+
   return (
     <main
       className={
@@ -364,7 +463,7 @@ export default function CartPage() {
               href="/"
               className="text-sm font-medium text-[#6e263c] underline underline-offset-4"
             >
-              ← Continue shopping
+              &larr; Back to home
             </Link>
 
             <h1 className="mt-6 font-serif text-3xl text-[#6e263c] sm:text-4xl">
@@ -379,6 +478,14 @@ export default function CartPage() {
             className="mt-5 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
           >
             {storageError}
+          </p>
+        )}
+        {profileLoadError && (
+          <p
+            role="alert"
+            className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            {profileLoadError}
           </p>
         )}
 
@@ -763,17 +870,10 @@ export default function CartPage() {
               <p className="mt-3 text-xs leading-5 text-gray-500">
                 No hidden charges are applied.
               </p>
-              {!checkoutOpen && (
+              {!checkoutShown && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setCheckoutOpen(true);
-                    window.setTimeout(() => {
-                      document
-                        .getElementById("delivery-address")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }, 0);
-                  }}
+                  onClick={handleProceedToCheckout}
                   className="mt-6 w-full bg-[#6e263c] px-5 py-3 text-xs font-semibold tracking-widest text-white transition-colors hover:bg-[#531b2d]"
                 >
                   PROCEED TO CHECKOUT
@@ -783,7 +883,7 @@ export default function CartPage() {
           </div>
         )}
         {items.length > 0 &&
-          checkoutOpen &&
+          checkoutShown &&
           paymentStage === "cart" && (
           <section
             id="delivery-address"

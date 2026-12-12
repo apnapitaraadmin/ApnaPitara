@@ -25,7 +25,7 @@ function mapDatabaseError(error: { code?: string }) {
 function isVariant(value: unknown): value is {
   id?: string;
   colour: string;
-  size: string;
+  size?: string | null;
   quantity: number;
   mrp: number;
   selling_price: number;
@@ -38,17 +38,19 @@ function isVariant(value: unknown): value is {
     typeof variant.colour === "string" &&
     variant.colour.trim().length > 0 &&
     variant.colour.trim().length <= 60 &&
-    typeof variant.size === "string" &&
-    variant.size.trim().length > 0 &&
-    variant.size.trim().length <= 40 &&
+    (variant.size === undefined || variant.size === null ||
+      (typeof variant.size === "string" && variant.size.trim().length <= 40)) &&
     Number.isSafeInteger(variant.quantity) &&
-    (variant.quantity as number) >= 0 &&
+    (variant.quantity as number) >= 1 &&
+    (variant.quantity as number) <= 999 &&
     typeof variant.mrp === "number" &&
-    Number.isFinite(variant.mrp) &&
-    variant.mrp > 0 &&
+    Number.isInteger(variant.mrp) &&
+    variant.mrp >= 100 &&
+    variant.mrp <= 50_000 &&
     typeof variant.selling_price === "number" &&
-    Number.isFinite(variant.selling_price) &&
-    variant.selling_price > 0 &&
+    Number.isInteger(variant.selling_price) &&
+    variant.selling_price >= 100 &&
+    variant.selling_price <= 50_000 &&
     variant.selling_price <= variant.mrp &&
     (variant.remarks === undefined ||
       (typeof variant.remarks === "string" && variant.remarks.length <= 500))
@@ -153,7 +155,9 @@ export async function PUT(request: Request, { params }: RouteContext) {
     return apiError(400, "VALIDATION_ERROR", "Check the required product fields and variants.");
   }
 
-  const combinations = body.variants.map((variant) => `${variant.colour.trim().toLowerCase()}\0${variant.size.trim().toLowerCase()}`);
+  const combinations = body.variants.map((variant) =>
+    `${variant.colour.trim().toLowerCase()}\0${(variant.size ?? "").trim().toLowerCase()}`,
+  );
   if (new Set(combinations).size !== combinations.length) {
     return apiError(400, "DUPLICATE_VARIANT", "Each colour and size combination must be unique.");
   }

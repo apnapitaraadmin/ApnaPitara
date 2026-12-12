@@ -55,9 +55,9 @@ type ApiResult<T> = {
 const emptyVariant = (): Variant => ({
   colour: "",
   size: "",
-  quantity: 0,
-  mrp: 1,
-  selling_price: 1,
+  quantity: 1,
+  mrp: 100,
+  selling_price: 100,
 });
 
 async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
@@ -97,6 +97,7 @@ function uploadFile(
 export default function ProductEditor({ productId }: { productId?: string }) {
   const router = useRouter();
   const [sellers, setSellers] = useState<Seller[]>([]);
+  const [productVarieties, setProductVarieties] = useState<string[]>([]);
   const [selectedSellerId, setSelectedSellerId] = useState("");
   const [productName, setProductName] = useState("");
   const [variety, setVariety] = useState("");
@@ -108,13 +109,14 @@ export default function ProductEditor({ productId }: { productId?: string }) {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [productCode, setProductCode] = useState("");
-  const [loading, setLoading] = useState(Boolean(productId));
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
 
   const selectedSeller = sellers.find((seller) => seller.id === selectedSellerId);
+  const hasLegacyVariety = Boolean(productId && variety && !productVarieties.includes(variety));
   const previewUrls = useMemo(
     () => imageFiles.map((file) => ({ file, url: URL.createObjectURL(file) })),
     [imageFiles],
@@ -128,18 +130,24 @@ export default function ProductEditor({ productId }: { productId?: string }) {
     let active = true;
     async function loadForm() {
       try {
-        const [sellerResponse, productResponse] = await Promise.all([
+        const [sellerResponse, varietiesResponse, productResponse] = await Promise.all([
           fetch("/api/admin/sellers", { cache: "no-store" }),
+          fetch("/api/admin/product-varieties", { cache: "no-store" }),
           productId
             ? fetch(`/api/admin/products/${productId}`, { cache: "no-store" })
             : Promise.resolve(null),
         ]);
         const sellerResult = await parseResponse<Seller[]>(sellerResponse);
+        const varietiesResult = await parseResponse<string[]>(varietiesResponse);
         if (!sellerResponse.ok || !sellerResult.success || !sellerResult.data) {
           throw new Error(sellerResult.message || "Could not load active sellers.");
         }
+        if (!varietiesResponse.ok || !varietiesResult.success || !varietiesResult.data) {
+          throw new Error(varietiesResult.message || "Could not load product varieties.");
+        }
         if (!active) return;
         setSellers(sellerResult.data);
+        setProductVarieties(varietiesResult.data);
 
         if (productResponse) {
           const productResult = await parseResponse<ProductDetails>(productResponse);
@@ -156,7 +164,9 @@ export default function ProductEditor({ productId }: { productId?: string }) {
           setVariety(product.variety);
           setDescription(product.description ?? "");
           setStatus(product.status);
-          setVariants(product.variants.length ? product.variants : [emptyVariant()]);
+          setVariants(product.variants.length
+            ? product.variants.map((variant) => ({ ...variant, size: variant.size ?? "" }))
+            : [emptyVariant()]);
           setMedia(product.media);
           setMovements(product.stock_movements);
           setProductCode(product.product_code);
@@ -175,6 +185,37 @@ export default function ProductEditor({ productId }: { productId?: string }) {
     setVariants((current) => current.map((variant, itemIndex) =>
       itemIndex === index ? { ...variant, ...patch } : variant,
     ));
+  }
+
+  function updateIntegerVariantField(
+    index: number,
+    field: "quantity" | "mrp" | "selling_price",
+    rawValue: string,
+  ) {
+    const maxLength = field === "quantity" ? 3 : 5;
+    const maxValue = field === "quantity" ? 999 : 50_000;
+    if (!/^\d*$/.test(rawValue) || rawValue.length > maxLength) {
+      if (field === "quantity") updateVariant(index, { quantity: 0 });
+      else if (field === "mrp") updateVariant(index, { mrp: 0 });
+      else updateVariant(index, { selling_price: 0 });
+      setError("Enter whole numbers only; decimal values are not accepted.");
+      return;
+    }
+
+    const value = rawValue === "" ? 0 : Number(rawValue);
+    if (value > maxValue || (field === "quantity" && value === 0)) {
+      if (field === "quantity") updateVariant(index, { quantity: 0 });
+      else if (field === "mrp") updateVariant(index, { mrp: 0 });
+      else updateVariant(index, { selling_price: 0 });
+      setError(field === "quantity"
+        ? "Quantity must be from 1 to 999."
+        : "Price must not exceed ₹50,000.");
+      return;
+    }
+
+    if (field === "quantity") updateVariant(index, { quantity: value });
+    else if (field === "mrp") updateVariant(index, { mrp: value });
+    else updateVariant(index, { selling_price: value });
   }
 
   async function removeMedia(item: Media) {
@@ -237,6 +278,20 @@ export default function ProductEditor({ productId }: { productId?: string }) {
     setMessage("");
     if (!selectedSellerId) {
       setError("Select an active seller.");
+      return;
+    }
+    if (variants.some((variant) =>
+      !Number.isInteger(variant.quantity) || variant.quantity < 1 || variant.quantity > 999
+    )) {
+      setError("Quantity must be a whole number from 1 to 999.");
+      return;
+    }
+    if (variants.some((variant) =>
+      !Number.isInteger(variant.mrp) || variant.mrp < 100 || variant.mrp > 50_000 ||
+      !Number.isInteger(variant.selling_price) || variant.selling_price < 100 ||
+      variant.selling_price > 50_000 || variant.selling_price > variant.mrp
+    )) {
+      setError("MRP and selling price must be whole numbers from ₹100 to ₹50,000, and selling price cannot exceed MRP.");
       return;
     }
     if (new Set(variants.map((variant) => `${variant.colour.trim().toLowerCase()}\0${variant.size.trim().toLowerCase()}`)).size !== variants.length) {
@@ -343,8 +398,11 @@ export default function ProductEditor({ productId }: { productId?: string }) {
               <input readOnly value={selectedSeller?.seller_code ?? ""} className="mt-1 w-full border border-[#e5d8cf] bg-[#f9f4ef] px-3 py-2.5 font-normal text-gray-600" />
             </label>
             <label className="text-sm font-medium">Variety / Category <span className="text-red-700">*</span>
-              <input required maxLength={80} list="product-categories" value={variety} onChange={(event) => setVariety(event.target.value)} placeholder="e.g. Suit, Kurti, Dress" className="mt-1 w-full border border-[#e5d8cf] px-3 py-2.5 font-normal outline-none focus:border-[#6e263c]" />
-              <datalist id="product-categories">{["Suit", "Kurti", "Dress", "Bedsheet", "Saree", "Dupatta"].map((item) => <option key={item} value={item} />)}</datalist>
+              <select required value={variety} onChange={(event) => setVariety(event.target.value)} className="mt-1 w-full border border-[#e5d8cf] bg-white px-3 py-2.5 font-normal outline-none focus:border-[#6e263c]">
+                <option value="">Select a variety</option>
+                {hasLegacyVariety && <option value={variety}>{variety} (existing product)</option>}
+                {productVarieties.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
             </label>
             <label className="text-sm font-medium sm:col-span-2">Description
               <textarea maxLength={5000} rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full border border-[#e5d8cf] px-3 py-2.5 font-normal outline-none focus:border-[#6e263c]" />
@@ -369,10 +427,10 @@ export default function ProductEditor({ productId }: { productId?: string }) {
                 <fieldset key={variant.id ?? `new-${index}`} className="grid gap-3 border border-[#eee3da] bg-[#fffdf9] p-4 sm:grid-cols-2 lg:grid-cols-6">
                   <legend className="px-1 text-xs font-semibold text-[#6e263c]">Variant {index + 1}{variant.sku ? ` · ${variant.sku}` : ""}</legend>
                   <label className="text-xs font-medium">Colour<input required maxLength={60} value={variant.colour} onChange={(event) => updateVariant(index, { colour: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
-                  <label className="text-xs font-medium">Size<input required maxLength={40} value={variant.size} onChange={(event) => updateVariant(index, { size: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
-                  <label className="text-xs font-medium">Quantity<input required type="number" min={0} step={1} value={variant.quantity} onChange={(event) => updateVariant(index, { quantity: Number(event.target.value) })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
-                  <label className="text-xs font-medium">MRP (₹)<input required type="number" min={0.01} step="0.01" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: Number(event.target.value) })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
-                  <label className="text-xs font-medium">Selling price (₹)<input required type="number" min={0.01} max={variant.mrp} step="0.01" value={variant.selling_price} onChange={(event) => updateVariant(index, { selling_price: Number(event.target.value) })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
+                  <label className="text-xs font-medium">Size<input maxLength={40} value={variant.size} onChange={(event) => updateVariant(index, { size: event.target.value })} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
+                  <label className="text-xs font-medium">Quantity (1-999)<input required type="text" inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} value={variant.quantity ? String(variant.quantity) : ""} onChange={(event) => updateIntegerVariantField(index, "quantity", event.target.value)} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
+                  <label className="text-xs font-medium">MRP (₹100-₹50,000)<input required type="text" inputMode="numeric" pattern="[0-9]{1,5}" maxLength={5} value={variant.mrp ? String(variant.mrp) : ""} onChange={(event) => updateIntegerVariantField(index, "mrp", event.target.value)} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
+                  <label className="text-xs font-medium">Selling price (₹100-₹50,000)<input required type="text" inputMode="numeric" pattern="[0-9]{1,5}" maxLength={5} value={variant.selling_price ? String(variant.selling_price) : ""} onChange={(event) => updateIntegerVariantField(index, "selling_price", event.target.value)} className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>
                   <p className="text-xs text-gray-600">Discount: {discount}% · Stock: {variant.quantity > 0 ? "In stock" : "Out of stock"}</p>
                   {variant.id && <label className="text-xs font-medium sm:col-span-2 lg:col-span-3">Stock update remarks (optional)<input maxLength={500} value={variant.remarks ?? ""} onChange={(event) => updateVariant(index, { remarks: event.target.value })} placeholder="e.g. Additional stock received" className="mt-1 w-full border border-[#e5d8cf] px-2.5 py-2 text-sm font-normal" /></label>}
                   {!variant.id && variants.length > 1 && <button type="button" onClick={() => setVariants((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="justify-self-start text-xs font-semibold text-red-700 underline underline-offset-4">Remove unsaved variant</button>}

@@ -77,14 +77,14 @@ create table if not exists public.customers (
   updated_at timestamptz not null default now()
 );
 
-create unique index customers_auth_user_id_unique_idx
+create unique index if not exists customers_auth_user_id_unique_idx
   on public.customers (auth_user_id)
   where auth_user_id is not null;
-create index customers_full_name_search_idx
+create index if not exists customers_full_name_search_idx
   on public.customers (lower(full_name));
-create index customers_mobile_number_idx
+create index if not exists customers_mobile_number_idx
   on public.customers (mobile_number);
-create index customers_email_search_idx
+create index if not exists customers_email_search_idx
   on public.customers (lower(email))
   where email is not null;
 
@@ -106,10 +106,10 @@ create table if not exists public.customer_addresses (
   updated_at timestamptz not null default now()
 );
 
-create unique index customer_addresses_one_default_idx
+create unique index if not exists customer_addresses_one_default_idx
   on public.customer_addresses (customer_id)
   where is_default;
-create index customer_addresses_customer_id_idx
+create index if not exists customer_addresses_customer_id_idx
   on public.customer_addresses (customer_id, created_at);
 
 create table if not exists public.customer_activity (
@@ -125,7 +125,7 @@ create table if not exists public.customer_activity (
   created_at timestamptz not null default now()
 );
 
-create index customer_activity_customer_id_created_at_idx
+create index if not exists customer_activity_customer_id_created_at_idx
   on public.customer_activity (customer_id, created_at desc);
 
 alter table public.orders
@@ -196,16 +196,19 @@ grant select, insert, update, delete on public.customers,
   public.customer_addresses, public.customer_activity to authenticated;
 grant select on public.admin_customer_order_stats to authenticated;
 
+drop policy if exists customers_admin_all on public.customers;
 create policy customers_admin_all
   on public.customers for all to authenticated
   using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
+drop policy if exists customer_addresses_admin_all on public.customer_addresses;
 create policy customer_addresses_admin_all
   on public.customer_addresses for all to authenticated
   using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
+drop policy if exists customer_activity_admin_all on public.customer_activity;
 create policy customer_activity_admin_all
   on public.customer_activity for all to authenticated
   using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')

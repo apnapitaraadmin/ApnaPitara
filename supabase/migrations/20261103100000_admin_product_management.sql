@@ -253,14 +253,17 @@ begin
   for v_variant in select value from jsonb_array_elements(p_variants)
   loop
     v_colour := btrim(v_variant ->> 'colour');
-    v_size := btrim(v_variant ->> 'size');
+    v_size := nullif(btrim(coalesce(v_variant ->> 'size', '')), '');
     v_quantity := (v_variant ->> 'quantity')::integer;
     v_mrp := (v_variant ->> 'mrp')::numeric;
     v_selling_price := (v_variant ->> 'selling_price')::numeric;
     if length(v_colour) not between 1 and 60
-       or length(v_size) not between 1 and 40
-       or v_quantity < 0 or v_mrp <= 0
-       or v_selling_price <= 0 or v_selling_price > v_mrp then
+       or coalesce(length(v_size), 0) > 40
+       or v_quantity < 1 or v_quantity > 999
+       or v_mrp < 100 or v_mrp > 50000 or v_mrp <> trunc(v_mrp)
+       or v_selling_price < 100 or v_selling_price > 50000
+       or v_selling_price <> trunc(v_selling_price)
+       or v_selling_price > v_mrp then
       raise exception 'Invalid product variant values.' using errcode = '22023';
     end if;
 
@@ -268,14 +271,14 @@ begin
       regexp_replace(regexp_replace(upper(v_seller_code), '^AP-', ''), '[^A-Z0-9]+', '-', 'g') || '-' ||
       v_product_number || '-' ||
       left(regexp_replace(upper(v_colour), '[^A-Z0-9]+', '', 'g'), 8) || '-' ||
-      left(regexp_replace(upper(v_size), '[^A-Z0-9]+', '', 'g'), 8);
+      coalesce(left(regexp_replace(upper(v_size), '[^A-Z0-9]+', '', 'g'), 8), 'NA');
 
     insert into public.product_variants (
-      product_id, sku, colour, size, quantity, mrp, selling_price, status
+      product_id, sku, colour, size, quantity, mrp, selling_price
     )
     values (
       v_product_id, v_sku, v_colour, v_size, v_quantity, v_mrp,
-      v_selling_price, case when v_quantity > 0 then 'in_stock' else 'out_of_stock' end
+      v_selling_price
     )
     returning id into v_variant_id;
 
@@ -370,14 +373,17 @@ begin
   for v_variant in select value from jsonb_array_elements(p_variants)
   loop
     v_colour := btrim(v_variant ->> 'colour');
-    v_size := btrim(v_variant ->> 'size');
+    v_size := nullif(btrim(coalesce(v_variant ->> 'size', '')), '');
     v_quantity := (v_variant ->> 'quantity')::integer;
     v_mrp := (v_variant ->> 'mrp')::numeric;
     v_selling_price := (v_variant ->> 'selling_price')::numeric;
     if length(v_colour) not between 1 and 60
-       or length(v_size) not between 1 and 40
-       or v_quantity < 0 or v_mrp <= 0
-       or v_selling_price <= 0 or v_selling_price > v_mrp then
+       or coalesce(length(v_size), 0) > 40
+       or v_quantity < 1 or v_quantity > 999
+       or v_mrp < 100 or v_mrp > 50000 or v_mrp <> trunc(v_mrp)
+       or v_selling_price < 100 or v_selling_price > 50000
+       or v_selling_price <> trunc(v_selling_price)
+       or v_selling_price > v_mrp then
       raise exception 'Invalid product variant values.' using errcode = '22023';
     end if;
 
@@ -397,7 +403,6 @@ begin
           quantity = v_quantity,
           mrp = v_mrp,
           selling_price = v_selling_price,
-          status = case when v_quantity > 0 then 'in_stock' else 'out_of_stock' end,
           updated_at = now()
       where id = v_variant_id;
     else
@@ -405,13 +410,13 @@ begin
         regexp_replace(regexp_replace(upper(v_seller_code), '^AP-', ''), '[^A-Z0-9]+', '-', 'g') || '-' ||
         split_part(v_product.product_code, '-', 2) || '-' ||
         left(regexp_replace(upper(v_colour), '[^A-Z0-9]+', '', 'g'), 8) || '-' ||
-        left(regexp_replace(upper(v_size), '[^A-Z0-9]+', '', 'g'), 8);
+        coalesce(left(regexp_replace(upper(v_size), '[^A-Z0-9]+', '', 'g'), 8), 'NA');
       insert into public.product_variants (
-        product_id, sku, colour, size, quantity, mrp, selling_price, status
+        product_id, sku, colour, size, quantity, mrp, selling_price
       )
       values (
         p_product_id, v_sku, v_colour, v_size, v_quantity, v_mrp,
-        v_selling_price, case when v_quantity > 0 then 'in_stock' else 'out_of_stock' end
+        v_selling_price
       )
       returning id into v_variant_id;
       v_old_quantity := 0;
@@ -514,7 +519,6 @@ begin
   end if;
   update public.product_variants
   set quantity = p_new_quantity,
-      status = case when p_new_quantity > 0 then 'in_stock' else 'out_of_stock' end,
       updated_at = now()
   where id = p_variant_id;
   if v_previous_quantity <> p_new_quantity then
