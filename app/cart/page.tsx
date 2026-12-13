@@ -116,6 +116,10 @@ function getResumeCheckoutFromLocation() {
   return new URLSearchParams(window.location.search).get("checkout") === "1";
 }
 
+function getSinglePurchaseFromLocation() {
+  return new URLSearchParams(window.location.search).get("purchase") === "single";
+}
+
 function CartProductImage({ item }: { item: CartItem }) {
   const [hasError, setHasError] = useState(false);
 
@@ -153,16 +157,31 @@ export default function CartPage() {
     getResumeCheckoutFromLocation,
     () => false,
   );
+  const singlePurchase = useSyncExternalStore(
+    subscribeToLocation,
+    getSinglePurchaseFromLocation,
+    () => false,
+  );
   const {
     items,
     storageError,
+    buyNowProduct,
+    buyNowReady,
     increaseQuantity,
     decreaseQuantity,
     removeItem,
-  
+    clearBuyNow,
   } = useCart();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const checkoutShown = checkoutOpen || resumeCheckout;
+  const checkoutReturnPath = singlePurchase
+    ? "/cart?checkout=1&purchase=single"
+    : "/cart?checkout=1";
+  const checkoutItems: CartItem[] = singlePurchase
+    ? buyNowProduct
+      ? [{ product: buyNowProduct, quantity: 1 }]
+      : []
+    : items;
   const [addressExpanded, setAddressExpanded] = useState(true);
   const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress>({
     firstName: "",
@@ -186,7 +205,7 @@ export default function CartPage() {
   const [orderReference, setOrderReference] = useState("");
   const [paymentQr, setPaymentQr] = useState<string | null>(null);
   const [paymentQrError, setPaymentQrError] = useState<string | null>(null);
-  const subtotal = items.reduce(
+  const subtotal = checkoutItems.reduce(
     (total, item) => total + item.product.price * item.quantity,
     0,
   );
@@ -213,7 +232,7 @@ export default function CartPage() {
         const payload: unknown = await response.json();
         if (response.status === 401) {
           router.replace(
-            `/account/login?next=${encodeURIComponent("/cart?checkout=1")}`,
+            `/account/login?next=${encodeURIComponent(checkoutReturnPath)}`,
           );
           return;
         }
@@ -255,7 +274,7 @@ export default function CartPage() {
     return () => {
       isCancelled = true;
     };
-  }, [checkoutShown, router]);
+  }, [checkoutShown, checkoutReturnPath, router]);
 
   useEffect(() => {
     if (paymentStage !== "payment" || !paymentUri) return;
@@ -408,7 +427,7 @@ export default function CartPage() {
       if (error) throw error;
       if (!data.session) {
         router.push(
-          `/account/login?next=${encodeURIComponent("/cart?checkout=1")}`,
+          `/account/login?next=${encodeURIComponent(checkoutReturnPath)}`,
         );
         return;
       }
@@ -461,13 +480,14 @@ export default function CartPage() {
           <>
             <Link
               href="/"
+              onClick={singlePurchase ? clearBuyNow : undefined}
               className="text-sm font-medium text-[#6e263c] underline underline-offset-4"
             >
               &larr; Back to home
             </Link>
 
             <h1 className="mt-6 font-serif text-3xl text-[#6e263c] sm:text-4xl">
-              Your shopping bag
+              {singlePurchase ? "Complete your order" : "Your shopping bag"}
             </h1>
           </>
         )}
@@ -697,6 +717,7 @@ export default function CartPage() {
             <div className="payment-confirmation-actions flex flex-col justify-center gap-3 px-5 pb-6 sm:flex-row sm:px-8">
               <Link
                 href="/"
+                onClick={singlePurchase ? clearBuyNow : undefined}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#8e123b] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#6e263c]"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -762,7 +783,11 @@ export default function CartPage() {
               </div>
             </footer>
           </section>
-        ) : items.length === 0 ? (
+        ) : singlePurchase && !buyNowReady ? (
+          <p className="mt-8 text-sm text-gray-600" role="status">
+            Loading your selected item…
+          </p>
+        ) : checkoutItems.length === 0 ? (
           <section className="mt-8 border border-[#eee3da] bg-white px-5 py-12 text-center sm:py-16">
             <svg
               aria-hidden="true"
@@ -777,9 +802,13 @@ export default function CartPage() {
               <path d="M5 8h14l1 12H4L5 8Z" />
               <path d="M9 9V6a3 3 0 0 1 6 0v3" />
             </svg>
-            <h2 className="mt-4 font-serif text-2xl">Your bag is empty</h2>
+            <h2 className="mt-4 font-serif text-2xl">
+              {singlePurchase ? "No item selected" : "Your bag is empty"}
+            </h2>
             <p className="mt-2 text-sm text-gray-600">
-              Find a style you love and add it to your bag.
+              {singlePurchase
+                ? "Choose an in-stock product and select Buy Now to continue."
+                : "Find a style you love and add it to your bag."}
             </p>
             <Link
               href="/#shop"
@@ -791,7 +820,7 @@ export default function CartPage() {
         ) : (
           <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
             <section aria-label="Cart items" className="space-y-4">
-              {items.map((item) => (
+              {checkoutItems.map((item) => (
                 <article
                   key={item.product.name}
                   className="flex gap-4 border border-[#eee3da] bg-white p-3 sm:gap-5 sm:p-4"
@@ -813,43 +842,49 @@ export default function CartPage() {
                         className="inline-flex items-center border border-[#e5d8cf]"
                         aria-label={`Quantity: ${item.quantity}`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => decreaseQuantity(item.product.name)}
-                          disabled={item.quantity <= 1}
-                          aria-label={`Decrease ${item.product.name} quantity`}
-                          className="h-9 w-9 text-lg text-[#6e263c] hover:bg-[#f4e9df] disabled:cursor-not-allowed disabled:text-gray-300"
-                        >
-                          −
-                        </button>
+                        {!singlePurchase && (
+                          <button
+                            type="button"
+                            onClick={() => decreaseQuantity(item.product.name)}
+                            disabled={item.quantity <= 1}
+                            aria-label={`Decrease ${item.product.name} quantity`}
+                            className="h-9 w-9 text-lg text-[#6e263c] hover:bg-[#f4e9df] disabled:cursor-not-allowed disabled:text-gray-300"
+                          >
+                            −
+                          </button>
+                        )}
                         <span
                           className="min-w-9 text-center text-sm"
                           aria-live="polite"
                         >
                           {item.quantity}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => increaseQuantity(item.product.name)}
-                          disabled={item.quantity === Number.MAX_SAFE_INTEGER}
-                          aria-label={`Increase ${item.product.name} quantity`}
-                          className="h-9 w-9 text-lg text-[#6e263c] hover:bg-[#f4e9df] disabled:cursor-not-allowed disabled:text-gray-300"
-                        >
-                          +
-                        </button>
+                        {!singlePurchase && (
+                          <button
+                            type="button"
+                            onClick={() => increaseQuantity(item.product.name)}
+                            disabled={item.quantity === Number.MAX_SAFE_INTEGER}
+                            aria-label={`Increase ${item.product.name} quantity`}
+                            className="h-9 w-9 text-lg text-[#6e263c] hover:bg-[#f4e9df] disabled:cursor-not-allowed disabled:text-gray-300"
+                          >
+                            +
+                          </button>
+                        )}
                       </div>
                       <p className="text-sm font-semibold">
                         {currency.format(item.product.price * item.quantity)}
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.product.name)}
-                      className="mt-3 w-fit text-xs text-gray-500 underline underline-offset-4 hover:text-[#6e263c]"
-                    >
-                      Remove
-                    </button>
+                    {!singlePurchase && (
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.product.name)}
+                        className="mt-3 w-fit text-xs text-gray-500 underline underline-offset-4 hover:text-[#6e263c]"
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
@@ -882,7 +917,7 @@ export default function CartPage() {
             </aside>
           </div>
         )}
-        {items.length > 0 &&
+        {checkoutItems.length > 0 &&
           checkoutShown &&
           paymentStage === "cart" && (
           <section

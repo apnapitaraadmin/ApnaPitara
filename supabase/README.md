@@ -1,5 +1,28 @@
 # Seller Management database setup
 
+## Environment and credentials
+
+The Next.js app reads `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the repository-root `.env.local`.
+Keep real values there for local development; `.env.local` is ignored by Git.
+Use the committed `.env.example` only as a list of required variable names and
+safe placeholders. The optional `SUPABASE_PROJECT_REF`, `SUPABASE_REGION`,
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, and `SUPABASE_DB_URL` entries
+are for future/local Supabase CLI use only; the Next.js app does not read them.
+Use either the database password or a direct database URL for CLI access. Put
+real CLI credentials only in the ignored `.env.local`, never in
+`.env.example`, source files, or `NEXT_PUBLIC_` variables. Phone sign-in and
+the four-digit SMS OTP length are Supabase Auth dashboard settings, noted in
+the example file for reference.
+
+Database migrations remain versioned SQL files in `supabase/migrations`; they
+cannot be stored or run from `.env.local`. This repository's documented
+workflow applies them through the Supabase SQL Editor, so the app does not
+currently require database or Supabase CLI credentials in its environment.
+Sign in to Supabase through its dashboard when applying migrations, and track
+which migration files have been applied without copying their SQL into
+environment variables.
+
 1. Review and apply the migrations in order in the Supabase SQL Editor. They
    reuse the existing public tables; they do not create duplicate seller or
    product tables. Seller migrations configure admin-only seller access,

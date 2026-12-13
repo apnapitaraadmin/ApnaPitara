@@ -14,9 +14,10 @@
 
 .mp-auth-page {
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(300px, .9fr) minmax(420px, 1.1fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(16px, 3vw, 36px);
   align-items: center;
   padding: 42px clamp(20px, 5vw, 76px);
   color: var(--mp-ink);
@@ -28,6 +29,7 @@
 
 .mp-brand-panel {
   max-width: 560px;
+  min-width: 0;
   width: 100%;
   justify-self: center;
   padding: 22px 10px;
@@ -61,7 +63,7 @@
 .mp-brand-footer { margin-top: 48px; text-align: center; color: var(--mp-wine); font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-style: italic; }
 
 .mp-form-panel {
-  width: 100%; max-width: 620px; justify-self: center;
+  width: 100%; max-width: 620px; min-width: 0; justify-self: center;
   padding: clamp(24px, 4vw, 48px);
   border: 1px solid rgba(120, 36, 62, .08);
   border-radius: 24px;
@@ -108,23 +110,45 @@
 .mp-button-link { margin-top: 12px; }
 
 @media (max-width: 850px) {
-  .mp-auth-page { grid-template-columns: 1fr; gap: 20px; padding: 24px 16px 36px; }
+  .mp-auth-page {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 18px;
+    padding: 24px;
+  }
   .mp-brand-panel { padding: 8px 0 0; }
   .mp-brand-message { margin: 24px 0 20px; }
   .mp-brand-message h1 { font-size: 28px; }
-  .mp-benefits { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; }
-  .mp-benefits > div { gap: 8px; }
-  .mp-benefits span { width: 40px; height: 40px; flex-basis: 40px; font-size: 20px; }
-  .mp-benefits p { font-size: 12px; }
+  .mp-benefits { gap: 12px; }
+  .mp-benefits > div { gap: 10px; }
+  .mp-benefits span { width: 44px; height: 44px; flex-basis: 44px; font-size: 22px; }
+  .mp-benefits p { font-size: 13px; }
   .mp-brand-footer { margin-top: 20px; font-size: 17px; }
-  .mp-form-panel { max-width: 620px; }
+  .mp-form-panel { max-width: none; padding: 24px; }
+}
+@media (max-width: 680px) {
+  .mp-auth-page { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px 16px 36px; }
+  .mp-form-panel { max-width: 620px; justify-self: center; }
 }
 @media (max-width: 480px) {
-  .mp-auth-page { padding: 18px 12px 28px; }
-  .mp-brand-name { font-size: 38px; }
-  .mp-tagline { font-size: 14px; }
-  .mp-brand-mark { font-size: 38px; }
-  .mp-form-panel { padding: 22px 17px; border-radius: 17px; }
-  .mp-form-topline { align-items: flex-start; flex-direction: column; margin-bottom: 20px; }
-  .mp-field-grid { grid-template-columns: 1fr; gap: 15px; }
+  .mp-auth-page { gap: 6px; padding: 6px 12px; }
+  .mp-brand-panel { padding: 8px 0 0; }
+  .mp-brand-name { font-size: 34px; }
+  .mp-tagline { margin-top: 3px; font-size: 12px; }
+  .mp-brand-mark { font-size: 32px; }
+  .mp-brand-message { margin: 10px 0 12px; }
+  .mp-brand-message h1 { font-size: 21px; margin-bottom: 0; }
+  .mp-benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: none; }
+  .mp-benefits > div { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
+  .mp-benefits span { width: 32px; height: 32px; flex-basis: 32px; font-size: 17px; }
+  .mp-benefits p { font-size: 10px; line-height: 1.15; }
+  .mp-brand-footer { margin-top: 10px; font-size: 14px; }
+  .mp-form-panel { padding: 16px 14px; border-radius: 17px; }
+  .mp-form-topline { align-items: flex-start; flex-direction: column; margin-bottom: 10px; }
+  .mp-step-label { font-size: 11px; }
+  .mp-form h2 { font-size: 26px; }
+  .mp-intro { margin: 6px 0 12px; font-size: 13px; }
+  .mp-form { gap: 9px; }
+  .mp-phone-input, .mp-phone-input span { min-height: 48px; }
+  .mp-primary-button { min-height: 46px; }
+  .mp-field-grid { grid-template-columns: 1fr; gap: 8px; }
 }

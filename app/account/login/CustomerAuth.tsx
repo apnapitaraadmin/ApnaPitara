@@ -313,7 +313,7 @@ export default function CustomerAuth({
           <div className="mp-tagline">-Mera Mann, Meri Pasand-</div>
         </div>
         <div className="mp-brand-message">
-          <h1>Apni pasand ki duniya<br />ab aur bhi aasaan!</h1>
+          <h1>Aapki pasand ki duniya<br />ab aur bhi aasaan!</h1>
         </div>
         <div className="mp-benefits">
           <div><span>♡</span><p>Ethnic wear<br />&amp; more</p></div>
