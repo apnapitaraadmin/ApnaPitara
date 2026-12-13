@@ -24,6 +24,43 @@ type FooterItem = {
   href?: string;
 };
 
+function isProduct(value: unknown): value is Product {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const product = value as Record<string, unknown>;
+  return (
+    typeof product.name === "string" &&
+    typeof product.price === "number" &&
+    Number.isFinite(product.price) &&
+    typeof product.oldPrice === "number" &&
+    Number.isFinite(product.oldPrice) &&
+    typeof product.category === "string" &&
+    typeof product.color === "string" &&
+    typeof product.image === "string" &&
+    (product.images === undefined ||
+      (Array.isArray(product.images) &&
+        product.images.every((image) => typeof image === "string"))) &&
+    typeof product.inStock === "boolean"
+  );
+}
+
+function isStorefrontCatalog(
+  value: unknown,
+): value is { products: Product[]; imageWarning: boolean } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const catalog = value as Record<string, unknown>;
+  return (
+    Array.isArray(catalog.products) &&
+    catalog.products.every(isProduct) &&
+    typeof catalog.imageWarning === "boolean"
+  );
+}
+
 function FooterLotus({ className = "" }: { className?: string }) {
   return (
     <svg
@@ -285,7 +322,7 @@ function ProductImage({
       onFocusCapture={() => setIsFocused(true)}
       onBlurCapture={() => setIsFocused(false)}
     >
-      {hasError ? (
+      {hasError || !product.image ? (
         <div
           className="flex h-full w-full flex-col items-center justify-center gap-3 text-[#6e263c]"
           role="img"
@@ -358,6 +395,11 @@ function ProductImage({
 
 export default function Home() {
   const router = useRouter();
+  const [publishedProducts, setPublishedProducts] = useState<Product[] | null>(
+    null,
+  );
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogImageWarning, setCatalogImageWarning] = useState(false);
   const [category, setCategory] = useState("All");
   const [visibleCount, setVisibleCount] = useState(8);
   const [searchQuery, setSearchQuery] = useState("");
@@ -389,6 +431,51 @@ export default function Home() {
   );
   const recentlyAddedProductRef = useRef<string | null>(null);
   const feedbackTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadPublishedProducts() {
+      try {
+        const response = await fetch("/api/storefront/products", {
+          cache: "no-store",
+        });
+        const result: unknown = await response.json();
+
+        if (!response.ok) {
+          const message =
+            typeof result === "object" &&
+            result !== null &&
+            !Array.isArray(result) &&
+            typeof (result as Record<string, unknown>).error === "string"
+              ? (result as Record<string, string>).error
+              : "Published products could not be loaded.";
+          throw new Error(message);
+        }
+        if (!isStorefrontCatalog(result)) {
+          throw new Error("The storefront returned an invalid product catalogue.");
+        }
+
+        if (active) {
+          setPublishedProducts(result.products);
+          setCatalogImageWarning(result.imageWarning);
+        }
+      } catch (error) {
+        if (active) {
+          setCatalogError(
+            error instanceof Error
+              ? error.message
+              : "Published products could not be loaded.",
+          );
+        }
+      }
+    }
+
+    void loadPublishedProducts();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -497,7 +584,7 @@ export default function Home() {
     };
   }, []);
 
-  function handleAddToCart(product: (typeof products)[number]) {
+  function handleAddToCart(product: Product) {
     closeFloatingPanels();
     if (recentlyAddedProductRef.current === product.name) return;
 
@@ -518,13 +605,13 @@ export default function Home() {
     }, 2500);
   }
 
-  function handleBuyNow(product: (typeof products)[number]) {
+  function handleBuyNow(product: Product) {
     closeFloatingPanels();
     startBuyNow(product);
     router.push("/buy-now");
   }
 
-  function handleOpenProductDetails(product: (typeof products)[number]) {
+  function handleOpenProductDetails(product: Product) {
     closeFloatingPanels();
     openProductDetails(product);
     router.push(`/products/${productSlug(product.name)}`);
@@ -535,10 +622,15 @@ export default function Home() {
     setFilterOpen(false);
   }
 
+  const catalogProducts = publishedProducts ?? products;
+  const categories = [
+    "All",
+    ...new Set(catalogProducts.map((product) => product.category)),
+  ];
   const categoryProducts =
     category === "All"
-      ? products
-      : products.filter((p) => p.category === category);
+      ? catalogProducts
+      : catalogProducts.filter((product) => product.category === category);
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const minPrice = minimumPrice === "" ? 0 : Number(minimumPrice);
   const maxPrice = maximumPrice === "" ? Number.POSITIVE_INFINITY : Number(maximumPrice);
@@ -563,6 +655,24 @@ export default function Home() {
       <div className="bg-[#6e263c] px-4 py-2.5 text-center text-[11px] font-medium tracking-[0.12em] text-white sm:text-xs">
         ✨ FIRST ORDER? DISCOVER YOUR ETHNIC STYLE
       </div>
+      {catalogError && (
+        <p
+          role="alert"
+          className="mx-auto mt-3 max-w-7xl px-4 text-sm text-amber-800 sm:px-5"
+        >
+          Published products could not be loaded; showing the sample catalogue.
+          {" "}{catalogError}
+        </p>
+      )}
+      {catalogImageWarning && (
+        <p
+          role="status"
+          className="mx-auto mt-3 max-w-7xl px-4 text-sm text-amber-800 sm:px-5"
+        >
+          Some product images are temporarily unavailable. Please check back
+          soon.
+        </p>
+      )}
       {storageError && (
         <p
           role="alert"
@@ -639,8 +749,8 @@ export default function Home() {
               onKeyDown={(event) => {
                 if (event.key === "Escape") setSearchOpen(false);
               }}
-              placeholder="Search suits or categories"
-              aria-label="Search suits by name or category"
+              placeholder="Search products or categories"
+              aria-label="Search products by name or category"
               title="Use up to 50 letters, numbers, spaces, and & only"
               className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[#30251f] outline-none placeholder:text-gray-400"
             />
@@ -1104,7 +1214,7 @@ export default function Home() {
         </div>
 
         <div className="my-8 flex flex-wrap justify-center gap-2">
-          {["All", "Printed", "Festive", "Daily Wear", "Embroidered"].map((item) => (
+          {categories.map((item) => (
             <button
               key={item}
               onClick={() => {
