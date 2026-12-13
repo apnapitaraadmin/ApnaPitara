@@ -19,6 +19,62 @@ type Product = {
   inStock: boolean;
 };
 
+type FooterItem = {
+  label: string;
+  href?: string;
+};
+
+function FooterLotus({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 64 48"
+      fill="none"
+      className={className}
+    >
+      <path
+        d="M32 39C23 31 16 24 18 15c7 2 12 7 14 14 2-11 7-18 15-21 2 12-3 23-15 31Zm0 0C22 34 12 30 7 21c7-1 15 2 21 9-5-10-6-18-2-26 8 7 11 17 6 35Zm0 0c10-5 20-9 25-18-7-1-15 2-21 9 5-10 6-18 2-26-8 7-11 17-6 35ZM12 41h40"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function FooterLink({ item }: { item: FooterItem }) {
+  const className =
+    "group flex min-h-10 items-center justify-between gap-3 border-b border-white/10 py-2 text-sm text-[#fff8f0]/80 transition-colors last:border-b-0 hover:text-[#f3b2bd]";
+
+  if (!item.href) {
+    return (
+      <span
+        aria-disabled="true"
+        title="Page not available yet"
+        className={`${className} cursor-not-allowed text-[#fff8f0]/45`}
+      >
+        {item.label}
+        <span aria-hidden="true" className="text-xs text-[#e58a98]/70">
+          ›
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <Link href={item.href} className={className}>
+      {item.label}
+      <span
+        aria-hidden="true"
+        className="text-xs text-[#e58a98] transition-transform group-hover:translate-x-1"
+      >
+        ›
+      </span>
+    </Link>
+  );
+}
+
 const products: Product[] = [
   {
     name: "Elegant Pink Suit",
@@ -871,7 +927,7 @@ export default function Home() {
       <section id="home" className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-2">
         <div className="flex flex-col justify-center bg-[#f4e9df] px-8 py-14 md:px-16 md:py-24">
           <p className="mb-5 text-[11px] font-semibold tracking-[0.2em] text-[#8b4654] sm:text-xs">
-            THE NEW ETHNIC EDIT
+            THE NEW ETHNIC COLLECTION
           </p>
           <h2 className="max-w-lg font-serif text-4xl leading-[1.12] sm:text-5xl md:text-6xl">
             Tradition, with a touch of <i className="text-[#8b4654]">you.</i>
@@ -921,20 +977,18 @@ export default function Home() {
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#27151b]/85 via-[#27151b]/15 to-[#27151b]/10" />
-          <div className="absolute left-6 top-6 rounded-full border border-white/50 bg-black/15 px-4 py-2 text-[9px] tracking-[2px] text-white backdrop-blur-sm md:left-8 md:top-8">
-            THE APNA PITARA
-          </div>
+          
           <div className="relative z-10 w-full px-7 pb-9 text-white md:px-12 md:pb-12">
             <p className="text-[11px] tracking-[0.2em] text-white/85">
               MADE FOR YOUR EVERY MOMENT
             </p>
             <p className="mt-3 font-serif text-3xl md:text-5xl">
-              Your style, your story
+              Mera Mann, Meri Pasand
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="h-px w-9 bg-white/70" />
-                <p className="text-[11px] tracking-[0.25em]">APNA PITARA</p>
+                <p className="text-[11px] tracking-[0.25em]">Mann Ki Pasand</p>
               </div>
               <div
                 className="flex items-center gap-2"
@@ -1174,31 +1228,199 @@ export default function Home() {
         )}
 
       </section>
-
-      <section
-        id="about"
-        data-reveal="up"
-        className="mt-10 bg-[#f4e9df] px-6 py-14 text-center"
-      >
-        <p className="text-xs tracking-[3px] text-[#8b4654]">WELCOME TO OUR WORLD</p>
-        <h2 className="mt-4 font-serif text-3xl">A little tradition. A lot of you.</h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-600">
-          Apna Pitara brings together ethnic styles for women who love
-          expressing themselves through what they wear.
-        </p>
-      </section>
-
       <footer
         data-reveal="up"
-        className="bg-[#39272b] px-5 py-9 text-center text-white"
+        className="relative isolate overflow-hidden bg-[#4a1727] px-5 pb-5 pt-12 text-[#fff8f0] sm:px-8 sm:pt-14"
       >
-        <h2 className="font-serif text-2xl">Apna Pitara</h2>
-        <p className="mt-3 text-xs text-gray-300">
-          Your ethnic style destination.
-        </p>
-        <p className="mt-6 text-xs text-gray-400">
-          © 2026 Apna Pitara. All rights reserved.
-        </p>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 left-2 hidden text-[#e58a98]/35 sm:block"
+        >
+          <FooterLotus className="h-20 w-24" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 right-2 hidden -scale-x-100 text-[#e58a98]/35 sm:block"
+        >
+          <FooterLotus className="h-20 w-24" />
+        </div>
+
+        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-12 xl:grid-cols-[1.25fr_1fr_1fr_1fr] xl:gap-x-12">
+          <section className="text-center sm:col-span-2 xl:col-span-1 xl:border-r xl:border-[#e58a98]/25 xl:pr-10">
+            <FooterLotus className="mx-auto h-10 w-14 text-[#e58a98]" />
+            <h2 className="mt-3 font-serif text-3xl tracking-wide text-[#fff8f0]">
+              Mann Ki Pasand
+            </h2>
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-3 h-px w-20 bg-[#e58a98]/70"
+            />
+            <p className="mt-4 text-sm leading-6 text-[#fff8f0]/70">
+              Mann Ki Pasand brings together ethnic styles for women who love expressing themselves through what they wear.
+            </p>
+          </section>
+
+          <section aria-labelledby="footer-help-heading">
+            <h2
+              id="footer-help-heading"
+              className="flex items-center gap-2 font-serif text-xl text-[#fff8f0]"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5 text-[#e58a98]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1 .9-1.9 1.3-1.9 2.8M12 17h.01" />
+              </svg>
+              Help
+            </h2>
+            <nav aria-label="Help links" className="mt-4">
+              {(
+                [
+                  { label: "FAQ", href: "/faq" },
+                  { label: "Track Order", href: "/track-order" },
+                  { label: "Shipping Policy", href: "/shipping-policy" },
+                  { label: "Returns & Exchanges", href: "/returns-exchanges" },
+                  { label: "Privacy Policy", href: "/privacy-policy" },
+                  { label: "Terms of Service", href: "/terms-of-service" },
+                ] satisfies FooterItem[]
+              ).map((item) => (
+                <FooterLink key={item.label} item={item} />
+              ))}
+            </nav>
+          </section>
+
+          <section aria-label="Contact and social media">
+            <div>
+              <h2 className="flex items-center gap-2 font-serif text-xl text-[#fff8f0]">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5 text-[#e58a98]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="1.5" />
+                  <path d="m4 7 8 6 8-6" />
+                </svg>
+                Contact
+              </h2>
+              <div className="mt-4">
+                <FooterLink
+                  item={{ label: "Write to us", href: "/contact-us" }}
+                />
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-[#e58a98]/25 pt-5">
+              <h2 className="font-serif text-xl text-[#fff8f0]">Follow us</h2>
+              <div className="mt-4 flex gap-3">
+                <span
+                  role="img"
+                  aria-label="Instagram profile link is not configured"
+                  title="Instagram profile link not configured"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e58a98]/50 bg-[#e58a98]/10 text-[#f3b2bd]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.8" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                </span>
+                <span
+                  role="img"
+                  aria-label="Facebook profile link is not configured"
+                  title="Facebook profile link not configured"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e58a98]/50 bg-[#e58a98]/10 text-[#f3b2bd]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="currentColor"
+                  >
+                    <path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4Z" />
+                  </svg>
+                </span>
+                <span
+                  role="img"
+                  aria-label="YouTube profile link is not configured"
+                  title="YouTube profile link not configured"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e58a98]/50 bg-[#e58a98]/10 text-[#f3b2bd]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="currentColor"
+                  >
+                    <path d="M23 7.2a3 3 0 0 0-2.1-2.1C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.8.5 8.9.5 8.9.5s7.1 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.4V8.6l5.9 3.4-5.9 3.4Z" />
+                  </svg>
+                </span>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-[#fff8f0]/50">
+                Social profile links are not configured.
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="footer-profile-heading">
+            <h2
+              id="footer-profile-heading"
+              className="flex items-center gap-2 font-serif text-xl text-[#fff8f0]"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5 text-[#e58a98]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+              My Profile
+            </h2>
+            <nav aria-label="Profile links" className="mt-4">
+              {(
+                [
+                  { label: "My account", href: "/account/login?next=%2F" },
+                  { label: "Track Order", href: "/track-order" },
+                  { label: "Return & Cancellation", href: "/returns-exchanges" },
+                  { label: "My cart", href: "/cart" },
+                  { label: "Wishlist", href: "/wishlist" },
+                  { label: "Order history" },
+                ] satisfies FooterItem[]
+              ).map((item) => (
+                <FooterLink key={item.label} item={item} />
+              ))}
+            </nav>
+          </section>
+        </div>
+
+        <div className="relative z-10 mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[#e58a98]/30 px-2 pt-5 text-center sm:flex-row sm:px-20 sm:text-left">
+          <p className="text-xs leading-5 text-[#fff8f0]/60">
+            © 2027 Mann Ki Pasand. All rights reserved.
+          </p>
+          
+        </div>
       </footer>
     </main>
   );

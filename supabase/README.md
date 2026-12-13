@@ -124,6 +124,15 @@ after the existing order tables are available. It adds the unique indexes
 required by those upserts and stops with a clear error if duplicate rows need
 to be resolved first.
 
+Apply `migrations/20261213204600_customer_order_tracking.sql` after the customer
+mobile OTP profile and seller fulfilment migrations. It adds an authenticated
+tracking RPC that only returns an order linked to the signed-in customer and
+their verified mobile number. It returns the order status and available seller
+tracking details without exposing order address or payment records. Tracking
+only works for orders already stored with a customer association. The current
+storefront checkout does not yet persist orders, so orders placed through that
+checkout will not appear here until order creation is integrated.
+
 The provided schema does not define shipment-management tables, and
 `migrations/20261105110000_admin_shipping_management.sql` is empty. The
 standalone shipping API routes therefore are not backed by a database schema;
