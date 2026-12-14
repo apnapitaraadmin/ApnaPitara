@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -622,7 +621,14 @@ export default function Home() {
     setFilterOpen(false);
   }
 
-  const catalogProducts = publishedProducts ?? products;
+  // Show nothing while loading, so sample items don't flash and then change.
+  const catalogLoading = publishedProducts === null && !catalogError;
+  // Use the sample catalogue if nothing is published or loading failed.
+  const catalogProducts = catalogLoading
+    ? []
+    : publishedProducts?.length
+      ? publishedProducts
+      : products;
   const categories = [
     "All",
     ...new Set(catalogProducts.map((product) => product.category)),
@@ -1233,8 +1239,10 @@ export default function Home() {
         </div>
 
         <p className="mb-5 text-center text-sm text-gray-500" aria-live="polite">
-          Showing {visibleProducts.length} of {filteredProducts.length} styles
-          {normalizedSearch && ` for “${searchQuery.trim()}”`}
+          {catalogLoading
+            ? "Loading styles..."
+            : `Showing ${visibleProducts.length} of ${filteredProducts.length} styles`}
+          {!catalogLoading && normalizedSearch && ` for “${searchQuery.trim()}”`}
         </p>
         {visibleProducts.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
@@ -1307,7 +1315,7 @@ export default function Home() {
               </article>
             ))}
           </div>
-        ) : (
+        ) : catalogLoading ? null : (
           <div className="border border-[#eee3da] bg-white px-6 py-14 text-center">
             <p className="font-serif text-2xl text-[#6e263c]">No products found</p>
             <p className="mt-2 text-sm text-gray-500">

@@ -64,7 +64,7 @@ begin
     where u.id = v_user_id;
 
   if v_phone_confirmed_at is null
-    or v_auth_phone is distinct from ('+91' || p_mobile) then
+    or v_auth_phone is distinct from ('91' || p_mobile) then
     raise exception 'A verified matching mobile number is required.'
       using errcode = '42501';
   end if;

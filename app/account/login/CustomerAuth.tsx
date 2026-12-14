@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 import "./CustomerAuth.css";
@@ -392,12 +392,12 @@ export default function CustomerAuth({
               aria-describedby={fieldErrors.otp ? "otp-error" : undefined}
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{4}"
-              placeholder="Enter 4-digit OTP"
+              pattern="[0-9]{6}"
+              placeholder="Enter 6-digit OTP"
               required
               value={otp}
               onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
                 setFieldErrors((current) => ({ ...current, otp: undefined }));
                 setError("");
               }}
