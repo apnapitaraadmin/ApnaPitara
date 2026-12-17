@@ -128,7 +128,7 @@ export async function POST(request: Request) {
 
   if (
     auth.user.phone_confirmed_at == null ||
-    auth.user.phone !== `+91${input.mobile}`
+    auth.user.phone !== `91${input.mobile}`
   ) {
     return apiError(403, "PHONE_VERIFICATION_REQUIRED", "Verify this mobile number before saving your details.");
   }
