@@ -113,11 +113,24 @@ export async function GET() {
       console.error("Could not sign published product images.", signedUrlError);
       imageWarning = true;
     } else {
+      const failedSignedUrls = (signedUrls ?? [])
+        .filter((signedUrl) => !signedUrl.path || !signedUrl.signedUrl || signedUrl.error)
+        .map((signedUrl) => ({
+          path: signedUrl.path,
+          error: signedUrl.error ?? "No signed URL was returned.",
+        }));
+
+      if (failedSignedUrls.length > 0) {
+        console.error(
+          "Could not sign one or more published product images.",
+          failedSignedUrls,
+        );
+        imageWarning = true;
+      }
+
       for (const signedUrl of signedUrls ?? []) {
         if (signedUrl.path && signedUrl.signedUrl) {
           signedUrlByPath.set(signedUrl.path, signedUrl.signedUrl);
-        } else {
-          imageWarning = true;
         }
       }
     }
