@@ -1,0 +1,1210 @@
+openapi: 3.0.3
+info:
+  title: Apna Pitara API
+  version: 1.0.0
+  description: |
+    API reference for the Apna Pitara application.
+
+    All `/api/admin/*` endpoints require an authenticated administrator.
+    `/api/customer/*` endpoints require an authenticated customer. Requests
+    made from the application should include the browser's Supabase session
+    cookies. Response payloads and write-request fields are endpoint-specific;
+    inspect the corresponding response or request in the application for the
+    current shape.
+
+    Customer-site coverage includes the return-request endpoint and the
+    third-party PIN-code lookup used on the cart page. Product browsing, cart,
+    wishlist, and buy-now currently do not call application backend APIs, so
+    they are not listed as API operations.
+servers:
+  - url: /
+    description: Current application origin
+tags:
+  - name: Admin - Customers
+  - name: Admin - Orders
+  - name: Admin - Products
+  - name: Admin - Refunds
+  - name: Admin - Returns
+  - name: Admin - Seller payments
+  - name: Admin - Sellers
+  - name: Admin - Shipping
+  - name: Customer - Returns
+  - name: Storefront - Delivery lookup
+paths:
+  /api/admin/customers:
+    get:
+      tags: [Admin - Customers]
+      summary: List and search customers
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/admin/customers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Customers]
+      summary: Get customer details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Admin - Customers]
+      summary: Update customer details
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/customers/{id}/addresses:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Customers]
+      summary: List customer addresses
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Customers]
+      summary: Add a customer address
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/customers/{id}/addresses/{addressId}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/addressId"
+    patch:
+      tags: [Admin - Customers]
+      summary: Update a customer address
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      tags: [Admin - Customers]
+      summary: Delete a customer address
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/customers/{id}/orders:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Customers]
+      summary: List a customer's orders
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/customers/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      tags: [Admin - Customers]
+      summary: Change customer status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders:
+    get:
+      tags: [Admin - Orders]
+      summary: List and filter orders
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/admin/orders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Orders]
+      summary: Get order details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/orders/{id}/payment:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      tags: [Admin - Orders]
+      summary: Update order payment information
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders/{id}/seller-fulfilments/{fulfilmentId}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/fulfilmentId"
+    patch:
+      tags: [Admin - Orders]
+      summary: Update a seller fulfilment
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders/{id}/seller-notifications:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    post:
+      tags: [Admin - Orders]
+      summary: Send a seller notification for an order
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders/{id}/shipments:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Orders]
+      summary: List shipments for an order
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Orders]
+      summary: Create a shipment for an order
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      tags: [Admin - Orders]
+      summary: Change order status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/orders/{id}/timeline:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Orders]
+      summary: Get order timeline
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products:
+    get:
+      tags: [Admin - Products]
+      summary: List and search products
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Products]
+      summary: Create a product
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      tags: [Admin - Products]
+      summary: Get product details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Admin - Products]
+      summary: Replace product details
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}/media:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    post:
+      tags: [Admin - Products]
+      summary: Add product media
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}/media/order:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    put:
+      tags: [Admin - Products]
+      summary: Reorder product media
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}/media/{mediaId}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/mediaId"
+    delete:
+      tags: [Admin - Products]
+      summary: Delete product media
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      tags: [Admin - Products]
+      summary: Change product status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/products/{id}/variants/{variantId}/stock:
+    parameters:
+      - $ref: "#/components/parameters/id"
+      - $ref: "#/components/parameters/variantId"
+    patch:
+      tags: [Admin - Products]
+      summary: Update product variant stock
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/refunds:
+    get:
+      tags: [Admin - Refunds]
+      summary: List and filter refund requests
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/refunds/{refundId}:
+    parameters:
+      - $ref: "#/components/parameters/refundId"
+    get:
+      tags: [Admin - Refunds]
+      summary: Get refund details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/refunds/{refundId}/status:
+    parameters:
+      - $ref: "#/components/parameters/refundId"
+    patch:
+      tags: [Admin - Refunds]
+      summary: Change refund status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/returns:
+    get:
+      tags: [Admin - Returns]
+      summary: List and filter return requests
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/returns/{returnId}:
+    parameters:
+      - $ref: "#/components/parameters/returnId"
+    get:
+      tags: [Admin - Returns]
+      summary: Get return request details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/returns/{returnId}/status:
+    parameters:
+      - $ref: "#/components/parameters/returnId"
+    patch:
+      tags: [Admin - Returns]
+      summary: Change return request status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments:
+    get:
+      tags: [Admin - Seller payments]
+      summary: List seller payment summaries
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Seller payments]
+      summary: Create a seller payment
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/expenses:
+    get:
+      tags: [Admin - Seller payments]
+      summary: List seller payment expenses
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Seller payments]
+      summary: Record a seller payment expense
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/payables:
+    post:
+      tags: [Admin - Seller payments]
+      summary: Create or update seller payables
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/payables/{payableId}/adjustments:
+    parameters:
+      - $ref: "#/components/parameters/payableId"
+    post:
+      tags: [Admin - Seller payments]
+      summary: Add a payable adjustment
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/payables/{payableId}/hold:
+    parameters:
+      - $ref: "#/components/parameters/payableId"
+    patch:
+      tags: [Admin - Seller payments]
+      summary: Place or release a payable hold
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/proofs:
+    post:
+      tags: [Admin - Seller payments]
+      summary: Upload or record seller payment proof
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/reports:
+    get:
+      tags: [Admin - Seller payments]
+      summary: Get seller payment reports
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/sellers:
+    get:
+      tags: [Admin - Seller payments]
+      summary: List sellers with payment information
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/sellers/{sellerId}:
+    parameters:
+      - $ref: "#/components/parameters/sellerId"
+    get:
+      tags: [Admin - Seller payments]
+      summary: Get a seller's payment overview
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/seller-payments/sellers/{sellerId}/orders:
+    parameters:
+      - $ref: "#/components/parameters/sellerId"
+    get:
+      tags: [Admin - Seller payments]
+      summary: List orders used for seller payments
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/sellers/{sellerId}/unreconciled-orders:
+    parameters:
+      - $ref: "#/components/parameters/sellerId"
+    get:
+      tags: [Admin - Seller payments]
+      summary: List unreconciled seller orders
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/transactions:
+    get:
+      tags: [Admin - Seller payments]
+      summary: List seller payment transactions
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/seller-payments/transactions/{paymentId}:
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+    get:
+      tags: [Admin - Seller payments]
+      summary: Get seller payment transaction details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/seller-payments/transactions/{paymentId}/reverse:
+    parameters:
+      - $ref: "#/components/parameters/paymentId"
+    post:
+      tags: [Admin - Seller payments]
+      summary: Reverse a seller payment transaction
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/sellers:
+    get:
+      tags: [Admin - Sellers]
+      summary: List sellers
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping:
+    get:
+      tags: [Admin - Shipping]
+      summary: List and filter shipments
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Shipping]
+      summary: Create a shipment
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/couriers:
+    get:
+      tags: [Admin - Shipping]
+      summary: List available couriers
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/reports:
+    get:
+      tags: [Admin - Shipping]
+      summary: Get shipping reports
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    get:
+      tags: [Admin - Shipping]
+      summary: Get shipment details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Admin - Shipping]
+      summary: Update shipment details
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}/expenses:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    get:
+      tags: [Admin - Shipping]
+      summary: List shipment expenses
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}/notifications:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    get:
+      tags: [Admin - Shipping]
+      summary: List shipment notifications
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Admin - Shipping]
+      summary: Send a shipment notification
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}/notifications/{notificationId}:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+      - $ref: "#/components/parameters/notificationId"
+    get:
+      tags: [Admin - Shipping]
+      summary: Get shipment notification details
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/admin/shipping/{shipmentId}/packages:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    get:
+      tags: [Admin - Shipping]
+      summary: List packages in a shipment
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}/status:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    patch:
+      tags: [Admin - Shipping]
+      summary: Change shipment status
+      requestBody:
+        $ref: "#/components/requestBodies/WriteRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/admin/shipping/{shipmentId}/tracking:
+    parameters:
+      - $ref: "#/components/parameters/shipmentId"
+    get:
+      tags: [Admin - Shipping]
+      summary: Get shipment tracking information
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/customer/orders/{orderId}/returns:
+    parameters:
+      - $ref: "#/components/parameters/orderId"
+    post:
+      tags: [Customer - Returns]
+      summary: Submit a return request for an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - return_reason
+                - requested_quantity
+                - product_name
+                - sku
+                - customer_name
+                - customer_mobile
+                - seller_id
+                - seller_name
+                - seller_code
+              properties:
+                return_reason:
+                  type: string
+                requested_quantity:
+                  type: integer
+                  minimum: 1
+                product_name:
+                  type: string
+                sku:
+                  type: string
+                colour:
+                  type: string
+                size:
+                  type: string
+                customer_name:
+                  type: string
+                customer_mobile:
+                  type: string
+                seller_id:
+                  type: string
+                seller_name:
+                  type: string
+                seller_code:
+                  type: string
+                order_number:
+                  type: string
+                customer_id:
+                  type: string
+                customer_email:
+                  type: string
+                  nullable: true
+                customer_description:
+                  type: string
+                  nullable: true
+                requested_resolution:
+                  type: string
+                  enum: [refund, exchange]
+                payment_method:
+                  type: string
+                shipping_address:
+                  type: string
+                pickup_address:
+                  type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /pincode/{pincode}:
+    servers:
+      - url: https://api.postalpincode.in
+        description: Third-party Indian postal PIN-code lookup service
+    get:
+      tags: [Storefront - Delivery lookup]
+      summary: Look up post offices for a PIN code
+      description: |
+        Used by the cart page to populate area, district, and state. A valid
+        PIN code with no matching post offices may still return HTTP 200 with
+        a failure status and a null `PostOffice`. Try it out may be restricted
+        by the third-party service's browser CORS policy.
+      parameters:
+        - $ref: "#/components/parameters/pincode"
+      responses:
+        "200":
+          description: Lookup result, including a failure status when no offices match.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [Status, PostOffice]
+                  properties:
+                    Message:
+                      type: string
+                    Status:
+                      type: string
+                      example: Success
+                    PostOffice:
+                      type: array
+                      nullable: true
+                      items:
+                        $ref: "#/components/schemas/PostOffice"
+        default:
+          description: The external lookup could not be completed.
+components:
+  parameters:
+    pincode:
+      name: pincode
+      in: path
+      required: true
+      description: Six-digit Indian PIN code.
+      schema:
+        type: string
+        pattern: "^\\d{6}$"
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    addressId:
+      name: addressId
+      in: path
+      required: true
+      schema:
+        type: string
+    fulfilmentId:
+      name: fulfilmentId
+      in: path
+      required: true
+      schema:
+        type: string
+    mediaId:
+      name: mediaId
+      in: path
+      required: true
+      schema:
+        type: string
+    variantId:
+      name: variantId
+      in: path
+      required: true
+      schema:
+        type: string
+    refundId:
+      name: refundId
+      in: path
+      required: true
+      schema:
+        type: string
+    returnId:
+      name: returnId
+      in: path
+      required: true
+      schema:
+        type: string
+    payableId:
+      name: payableId
+      in: path
+      required: true
+      schema:
+        type: string
+    sellerId:
+      name: sellerId
+      in: path
+      required: true
+      schema:
+        type: string
+    paymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+    shipmentId:
+      name: shipmentId
+      in: path
+      required: true
+      schema:
+        type: string
+    notificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema:
+        type: string
+    orderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBodies:
+    WriteRequest:
+      required: true
+      description: Fields vary by operation; see the endpoint implementation for its request contract.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+  responses:
+    Success:
+      description: Request completed successfully.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: true
+              message:
+                type: string
+              data:
+                type: object
+                additionalProperties: true
+    ValidationError:
+      description: Invalid request data or filters.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Unauthenticated:
+      description: Authentication is required.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Forbidden:
+      description: Administrator access is required.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    NotFound:
+      description: The requested record was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    ServerError:
+      description: The request could not be completed due to a server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+  schemas:
+    PostOffice:
+      type: object
+      properties:
+        Name:
+          type: string
+        District:
+          type: string
+        State:
+          type: string
+        Block:
+          type: string
+      additionalProperties: true
+    ApiError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        error:
+          type: object
+          properties:
+            code:
+              type: string
