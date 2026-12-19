@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { productSlug, useCart } from "./cart/cart-context";
 
 
@@ -394,6 +395,7 @@ function ProductImage({
 
 export default function Home() {
   const router = useRouter();
+  const [firstName, setFirstName] = useState<string | null>(null);
   const [publishedProducts, setPublishedProducts] = useState<Product[] | null>(
     null,
   );
@@ -430,6 +432,60 @@ export default function Home() {
   );
   const recentlyAddedProductRef = useRef<string | null>(null);
   const feedbackTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createSupabaseBrowserClient();
+
+    async function loadFirstName() {
+      try {
+        const response = await fetch("/api/customer/profile", {
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          if (active) setFirstName(null);
+          return;
+        }
+
+        const result: unknown = await response.json();
+        if (
+          typeof result === "object" &&
+          result !== null &&
+          "data" in result &&
+          typeof result.data === "object" &&
+          result.data !== null &&
+          "profile" in result.data
+        ) {
+          const profile = result.data.profile;
+          if (
+            typeof profile === "object" &&
+            profile !== null &&
+            "firstName" in profile &&
+            typeof profile.firstName === "string"
+          ) {
+            if (active) setFirstName(profile.firstName.trim() || null);
+            return;
+          }
+        }
+
+        if (active) setFirstName(null);
+      } catch {
+        if (active) setFirstName(null);
+      }
+    }
+
+    void loadFirstName();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void loadFirstName();
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1014,9 +1070,9 @@ export default function Home() {
           </span>
         </Link>
         <button
-          className="flex h-9 w-9 items-center justify-center rounded-full text-[#5b3440] transition-colors hover:bg-[#f4e9df] sm:h-10 sm:w-10"
-          aria-label="Account"
-          title="Account"
+          className="flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-full text-[#5b3440] transition-colors hover:bg-[#f4e9df] sm:h-12 sm:w-12"
+          aria-label={firstName ? `${firstName}'s account` : "Login"}
+          title={firstName ? `${firstName}'s account` : "Login"}
           type="button"
           onClick={() => {
             closeFloatingPanels();
@@ -1027,6 +1083,9 @@ export default function Home() {
             <circle cx="12" cy="8" r="3.25" />
             <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
           </svg>
+          <span className="max-w-10 truncate text-[9px] font-semibold leading-none sm:max-w-12 sm:text-[10px]">
+            {firstName ?? "Login"}
+          </span>
         </button>
         </div>
       </header>
