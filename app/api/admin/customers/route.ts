@@ -94,5 +94,37 @@ export async function GET(request: Request) {
     return apiError(500, "CUSTOMER_LIST_FAILED", "Could not load customers.");
   }
 
-  return apiSuccess({ customers: data ?? [], total: count ?? 0, page, pageSize });
+  const customers = data ?? [];
+  const mobileNumbers = [...new Set(customers.map((customer) => customer.mobile_number))];
+  const { data: otpTracking, error: otpTrackingError } = mobileNumbers.length
+    ? await auth.supabase
+        .from("customer_otp_tracking")
+        .select("mobile_number, otp_sent, otp_verified, otp_sent_at, verified_at")
+        .in("mobile_number", mobileNumbers)
+    : { data: [], error: null };
+
+  if (otpTrackingError) {
+    console.error("Could not load customer OTP tracking statuses.", otpTrackingError);
+    return apiError(500, "CUSTOMER_OTP_TRACKING_FAILED", "Could not load OTP statuses.");
+  }
+
+  const trackingByMobile = new Map(
+    (otpTracking ?? []).map((tracking) => [tracking.mobile_number, tracking]),
+  );
+
+  return apiSuccess({
+    customers: customers.map((customer) => {
+      const tracking = trackingByMobile.get(customer.mobile_number);
+      return {
+        ...customer,
+        otp_sent: tracking?.otp_sent ?? false,
+        otp_verified: tracking?.otp_verified ?? false,
+        otp_sent_at: tracking?.otp_sent_at ?? null,
+        verified_at: tracking?.verified_at ?? null,
+      };
+    }),
+    total: count ?? 0,
+    page,
+    pageSize,
+  });
 }

@@ -127,6 +127,14 @@ resends and five failed verification attempts. These UI limits do not replace
 Supabase Auth rate limits; configure those in the project for server-side
 abuse protection.
 
+Apply `migrations/20261229110000_customer_otp_tracking.sql` after the profile
+migration to record the latest OTP request and verification status. The
+tracking table is readable only by admins; the storefront records an OTP as
+sent after Supabase accepts the request and records verification only after
+Supabase confirms the authenticated phone number. The admin customer list shows
+both statuses and their timestamps. These tracking fields are operational
+telemetry and do not replace Supabase Auth verification.
+
 Order seller-notification APIs upsert seller fulfilments and their item links.
 Apply `migrations/20261106160000_admin_order_fulfilment_upsert_indexes.sql`
 after the existing order tables are available. It adds the unique indexes

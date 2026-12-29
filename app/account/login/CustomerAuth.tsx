@@ -42,8 +42,12 @@ export type RegistrationData = {
 type CustomerAuthProps = {
   /** Connect this to your Supabase phone OTP request. */
   onRequestOtp: (mobile: string) => Promise<void>;
+  /** Record that Supabase accepted an OTP send request. */
+  onOtpSent: (mobile: string) => Promise<void>;
   /** Connect this to Supabase verifyOtp. */
   onVerifyOtp: (mobile: string, otp: string) => Promise<void>;
+  /** Record successful OTP verification. */
+  onOtpVerified: (mobile: string) => Promise<void>;
   /** Check for a customer profile only after the phone has been verified. */
   onCheckExistingCustomer: () => Promise<boolean>;
   /** Save the profile against the authenticated Supabase user ID. */
@@ -111,7 +115,9 @@ function formatCountdown(seconds: number): string {
 
 export default function CustomerAuth({
   onRequestOtp,
+  onOtpSent,
   onVerifyOtp,
+  onOtpVerified,
   onCheckExistingCustomer,
   onCompleteRegistration,
   onExistingCustomerLogin,
@@ -189,6 +195,13 @@ export default function CustomerAuth({
     setOtpVerified(false);
     try {
       await onRequestOtp(normalizedMobile);
+      let trackingError = "";
+      try {
+        await onOtpSent(normalizedMobile);
+      } catch (e) {
+        trackingError = e instanceof Error ? e.message : "Unknown tracking error.";
+        console.error("OTP was sent, but its status could not be recorded.", e);
+      }
       setForm((current) => ({ ...current, mobile: normalizedMobile }));
       const now = Date.now();
       setOtp("");
@@ -197,6 +210,11 @@ export default function CustomerAuth({
       setResendAvailableAt(now + OTP_RESEND_DELAY_MS);
       setOtpExpiresAt(now + OTP_VALIDITY_MS);
       setClock(now);
+      setError(
+        trackingError
+          ? `OTP was sent, but its status could not be recorded: ${trackingError}`
+          : "",
+      );
       setStep("otp");
     } catch (e) {
       setError(e instanceof Error ? e.message : "OTP could not be sent. Please try again.");
@@ -220,6 +238,13 @@ export default function CustomerAuth({
     setFieldErrors({});
     try {
       await onRequestOtp(normalizedMobile);
+      let trackingError = "";
+      try {
+        await onOtpSent(normalizedMobile);
+      } catch (e) {
+        trackingError = e instanceof Error ? e.message : "Unknown tracking error.";
+        console.error("Resent OTP status could not be recorded.", e);
+      }
       const now = Date.now();
       setOtp("");
       setIncorrectOtpAttempts(0);
@@ -227,6 +252,11 @@ export default function CustomerAuth({
       setResendAvailableAt(now + OTP_RESEND_DELAY_MS);
       setOtpExpiresAt(now + OTP_VALIDITY_MS);
       setClock(now);
+      setError(
+        trackingError
+          ? `OTP was sent, but its status could not be recorded: ${trackingError}`
+          : "",
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "OTP could not be sent. Please try again.");
     } finally {
@@ -261,19 +291,33 @@ export default function CustomerAuth({
     }
     setBusy(true);
     try {
-      await onVerifyOtp(normalizedMobile, otp);
+      try {
+        await onVerifyOtp(normalizedMobile, otp);
+      } catch (e) {
+        const attempts = incorrectOtpAttempts + 1;
+        setIncorrectOtpAttempts(attempts);
+        setError(
+          attempts >= MAX_INCORRECT_OTP_ATTEMPTS
+            ? "Maximum incorrect attempts reached. Request a new OTP to try again."
+            : e instanceof Error
+              ? e.message
+              : "The OTP is incorrect or expired.",
+        );
+        return;
+      }
+
       setOtpVerified(true);
+      try {
+        await onOtpVerified(normalizedMobile);
+      } catch (e) {
+        const trackingError = e instanceof Error ? e.message : "Unknown tracking error.";
+        console.error("OTP was verified, but its status could not be recorded.", e);
+        setError(
+          `Your mobile number is verified, but its status could not be recorded: ${trackingError}. Select Continue to proceed.`,
+        );
+        return;
+      }
       await continueAfterVerification();
-    } catch (e) {
-      const attempts = incorrectOtpAttempts + 1;
-      setIncorrectOtpAttempts(attempts);
-      setError(
-        attempts >= MAX_INCORRECT_OTP_ATTEMPTS
-          ? "Maximum incorrect attempts reached. Request a new OTP to try again."
-          : e instanceof Error
-            ? e.message
-            : "The OTP is incorrect or expired.",
-      );
     } finally {
       setBusy(false);
     }
