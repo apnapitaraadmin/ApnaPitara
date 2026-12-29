@@ -120,9 +120,20 @@ customer-management migration to support storefront customer registration and
 mobile OTP login. It adds customer name/address fields, customer-only profile
 reads, and a verified-phone profile RPC; it does not grant customers direct
 write access to customer records. Enable phone sign-in and configure an SMS
-provider in Supabase Auth. Set the project's SMS OTP length to four digits to
-match the storefront form; Supabase's default is six digits, which will not
-verify in this form.
+provider in Supabase Auth. Set the SMS OTP length to six digits and its expiry
+to 300 seconds to match the storefront. The OTP screen masks the mobile number,
+allows a resend after 60 seconds, and limits each active OTP flow to three
+resends and five failed verification attempts. These UI limits do not replace
+Supabase Auth rate limits; configure those in the project for server-side
+abuse protection.
+
+Apply `migrations/20261229110000_customer_otp_tracking.sql` after the profile
+migration to record the latest OTP request and verification status. The
+tracking table is readable only by admins; the storefront records an OTP as
+sent after Supabase accepts the request and records verification only after
+Supabase confirms the authenticated phone number. The admin customer list shows
+both statuses and their timestamps. These tracking fields are operational
+telemetry and do not replace Supabase Auth verification.
 
 Order seller-notification APIs upsert seller fulfilments and their item links.
 Apply `migrations/20261106160000_admin_order_fulfilment_upsert_indexes.sql`

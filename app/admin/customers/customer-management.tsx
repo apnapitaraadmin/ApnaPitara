@@ -11,6 +11,10 @@ type Customer = {
   email: string | null;
   status: "active" | "inactive";
   created_at: string;
+  otp_sent: boolean;
+  otp_verified: boolean;
+  otp_sent_at: string | null;
+  verified_at: string | null;
   total_orders: number;
   delivered_orders: number;
   cancelled_orders: number;
@@ -23,6 +27,8 @@ type Customer = {
 type ApiResult<T> = { success: boolean; message: string; data?: T };
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const formatTimestamp = (value: string | null) =>
+  value ? new Date(value).toLocaleString("en-IN") : "—";
 const sorts = [
   ["created_at", "Registration date"],
   ["full_name", "Name"],
@@ -165,13 +171,15 @@ export default function CustomerManagement() {
 
       <div className="mt-6 flex justify-between text-sm text-gray-600"><span>{loading ? "Loading customers…" : `${total} customer${total === 1 ? "" : "s"}`}</span><span>Page {page} of {pageCount}</span></div>
       <div className="mt-3 overflow-x-auto border border-[#eee3da] bg-white">
-        <table className="w-full min-w-[1150px] text-left text-sm">
-          <thead className="bg-[#fbf6f0] text-xs font-semibold text-[#6e263c]"><tr>{["Customer ID", "Customer", "Mobile", "Email", "Orders", "Total spent", "Last order", "Customer since", "Status", "Action"].map((item) => <th key={item} className="px-3 py-3">{item}</th>)}</tr></thead>
+        <table className="w-full min-w-[1550px] text-left text-sm">
+          <thead className="bg-[#fbf6f0] text-xs font-semibold text-[#6e263c]"><tr>{["Customer ID", "Customer", "Mobile", "Email", "OTP sent", "OTP sent at", "OTP verified", "Verified at", "Orders", "Total spent", "Last order", "Customer since", "Status", "Action"].map((item) => <th key={item} className="px-3 py-3">{item}</th>)}</tr></thead>
           <tbody>
-            {!loading && customers.length === 0 && <tr><td colSpan={10} className="px-4 py-12 text-center text-gray-600">No customer profiles found. Guest order snapshots without a customer profile aren’t merged automatically.</td></tr>}
+            {!loading && customers.length === 0 && <tr><td colSpan={14} className="px-4 py-12 text-center text-gray-600">No customer profiles found. Guest order snapshots without a customer profile aren’t merged automatically.</td></tr>}
             {customers.map((customer) => <tr key={customer.id} className="border-t border-[#eee3da]">
               <td className="whitespace-nowrap px-3 py-4 font-medium text-[#6e263c]">{customer.customer_code}</td>
               <td className="px-3 py-4">{customer.full_name}</td><td className="whitespace-nowrap px-3 py-4">{customer.mobile_number}</td><td className="px-3 py-4">{customer.email ?? "—"}</td>
+              <td className="px-3 py-4">{customer.otp_sent ? "Yes" : "No"}</td><td className="whitespace-nowrap px-3 py-4">{formatTimestamp(customer.otp_sent_at)}</td>
+              <td className="px-3 py-4">{customer.otp_verified ? "Yes" : "No"}</td><td className="whitespace-nowrap px-3 py-4">{formatTimestamp(customer.verified_at)}</td>
               <td className="px-3 py-4">{customer.total_orders}</td><td className="whitespace-nowrap px-3 py-4">{currency.format(Number(customer.total_eligible_purchase_amount))}</td>
               <td className="whitespace-nowrap px-3 py-4">{customer.last_order_at ? new Date(customer.last_order_at).toLocaleDateString("en-IN") : "—"}</td><td className="whitespace-nowrap px-3 py-4">{new Date(customer.created_at).toLocaleDateString("en-IN")}</td>
               <td className="px-3 py-4"><span className={`px-2 py-1 text-xs ${customer.status === "active" ? "bg-green-50 text-green-800" : "bg-gray-100 text-gray-700"}`}>{customer.status}</span></td>

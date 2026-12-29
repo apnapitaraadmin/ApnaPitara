@@ -35,12 +35,28 @@ export default function CustomerAuthIntegration({
     if (error) throw new Error(error.message);
   }
 
+  async function recordOtpSent(mobile: string) {
+    const { error } = await createSupabaseBrowserClient().rpc(
+      "record_customer_otp_sent",
+      { p_mobile: mobile },
+    );
+    if (error) throw new Error(error.message);
+  }
+
   async function verifyOtp(mobile: string, token: string) {
     const { error } = await createSupabaseBrowserClient().auth.verifyOtp({
       phone: `+91${mobile}`,
       token,
       type: "sms",
     });
+    if (error) throw new Error(error.message);
+  }
+
+  async function recordOtpVerified(mobile: string) {
+    const { error } = await createSupabaseBrowserClient().rpc(
+      "record_customer_otp_verified",
+      { p_mobile: mobile },
+    );
     if (error) throw new Error(error.message);
   }
 
@@ -74,7 +90,9 @@ export default function CustomerAuthIntegration({
   return (
     <CustomerAuth
       onRequestOtp={requestOtp}
+      onOtpSent={recordOtpSent}
       onVerifyOtp={verifyOtp}
+      onOtpVerified={recordOtpVerified}
       onCheckExistingCustomer={checkExistingCustomer}
       onCompleteRegistration={completeRegistration}
       onExistingCustomerLogin={continueAfterExistingLogin}
