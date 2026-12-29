@@ -95,8 +95,9 @@
 .mp-primary-button:hover:not(:disabled) { transform: translateY(-1px); }
 .mp-primary-button:disabled { opacity: .48; cursor: not-allowed; }
 .mp-privacy { margin: 2px 0 0; text-align: center; color: var(--mp-muted); font-size: 12px; }
-.mp-error { margin: 0; padding: 10px 12px; border: 1px solid #f1c8cf; border-radius: 8px; background: #fff3f4; color: #a21d35; font-size: 13px; }
+.mp-error { margin: 0; color: #a21d35; font-size: 13px; line-height: 1.45; }
 .mp-text-button, .mp-inline-button { border: 0; padding: 3px 0; background: transparent; color: var(--mp-wine); font: inherit; font-size: 13px; cursor: pointer; }
+.mp-text-button:disabled { color: #a3979c; cursor: not-allowed; }
 .mp-inline-button { font-weight: 700; text-decoration: underline; }
 .mp-disabled-input, .mp-auto-filled {
   background: #f0eef0; color: #777078; border-color: #e0dce0; cursor: not-allowed;

@@ -1,9 +1,24 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import {
+  CUSTOMER_LOCALITY_MAX_LENGTH,
+  CUSTOMER_LOCALITY_MIN_LENGTH,
+  CUSTOMER_NAME_MAX_LENGTH,
+  isValidCustomerLocality,
+  isValidCustomerName,
+  sanitizeCustomerLocality,
+  sanitizeCustomerName,
+} from "@/lib/customer-profile-validation";
 import "./CustomerAuth.css";
 
 type AuthStep = "mobile" | "otp" | "signup" | "complete";
+
+const OTP_LENGTH = 6;
+const OTP_RESEND_DELAY_MS = 60_000;
+const OTP_VALIDITY_MS = 5 * 60_000;
+const MAX_OTP_RESENDS = 3;
+const MAX_INCORRECT_OTP_ATTEMPTS = 5;
 
 type PostOffice = {
   Name: string;
@@ -88,6 +103,12 @@ function parsePostOffices(value: unknown): PostOffice[] {
   });
 }
 
+function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
 export default function CustomerAuth({
   onRequestOtp,
   onVerifyOtp,
@@ -106,6 +127,11 @@ export default function CustomerAuth({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
+  const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
+  const [otpExpiresAt, setOtpExpiresAt] = useState<number | null>(null);
+  const [resendAttempts, setResendAttempts] = useState(0);
+  const [incorrectOtpAttempts, setIncorrectOtpAttempts] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof RegistrationData | "otp", string>>
   >({});
@@ -113,6 +139,19 @@ export default function CustomerAuth({
   const normalizedMobile = mobile.replace(/\D/g, "");
   const validMobile = /^[6-9]\d{9}$/.test(normalizedMobile);
   const validPincode = /^\d{6}$/.test(form.pincode);
+  const maskedMobile = normalizedMobile.replace(/^(\d{2})\d{6}(\d{2})$/, "$1******$2");
+  const resendSecondsRemaining =
+    resendAvailableAt === null
+      ? 0
+      : Math.max(0, Math.ceil((resendAvailableAt - clock) / 1000));
+  const otpSecondsRemaining =
+    otpExpiresAt === null ? 0 : Math.max(0, Math.ceil((otpExpiresAt - clock) / 1000));
+
+  useEffect(() => {
+    if (step !== "otp") return;
+    const intervalId = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, [step]);
 
   function updateField<K extends keyof RegistrationData>(
     field: K,
@@ -151,7 +190,43 @@ export default function CustomerAuth({
     try {
       await onRequestOtp(normalizedMobile);
       setForm((current) => ({ ...current, mobile: normalizedMobile }));
+      const now = Date.now();
+      setOtp("");
+      setResendAttempts(0);
+      setIncorrectOtpAttempts(0);
+      setResendAvailableAt(now + OTP_RESEND_DELAY_MS);
+      setOtpExpiresAt(now + OTP_VALIDITY_MS);
+      setClock(now);
       setStep("otp");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "OTP could not be sent. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendOtp() {
+    if (
+      busy ||
+      otpVerified ||
+      resendSecondsRemaining > 0 ||
+      resendAttempts >= MAX_OTP_RESENDS
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setFieldErrors({});
+    try {
+      await onRequestOtp(normalizedMobile);
+      const now = Date.now();
+      setOtp("");
+      setIncorrectOtpAttempts(0);
+      setResendAttempts((current) => current + 1);
+      setResendAvailableAt(now + OTP_RESEND_DELAY_MS);
+      setOtpExpiresAt(now + OTP_VALIDITY_MS);
+      setClock(now);
     } catch (e) {
       setError(e instanceof Error ? e.message : "OTP could not be sent. Please try again.");
     } finally {
@@ -172,8 +247,16 @@ export default function CustomerAuth({
       }
       return;
     }
-    if (!/^\d{6}$/.test(otp)) {
-      setFieldErrors({ otp: "OTP must be exactly 6 digits." });
+    if (otpExpiresAt === null || clock >= otpExpiresAt) {
+      setError("This OTP has expired. Request a new OTP to continue.");
+      return;
+    }
+    if (incorrectOtpAttempts >= MAX_INCORRECT_OTP_ATTEMPTS) {
+      setError("Maximum incorrect attempts reached. Request a new OTP to try again.");
+      return;
+    }
+    if (otp.length !== OTP_LENGTH || !/^\d+$/.test(otp)) {
+      setFieldErrors({ otp: `OTP must be exactly ${OTP_LENGTH} digits.` });
       return;
     }
     setBusy(true);
@@ -182,7 +265,15 @@ export default function CustomerAuth({
       setOtpVerified(true);
       await continueAfterVerification();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The OTP is incorrect or expired.");
+      const attempts = incorrectOtpAttempts + 1;
+      setIncorrectOtpAttempts(attempts);
+      setError(
+        attempts >= MAX_INCORRECT_OTP_ATTEMPTS
+          ? "Maximum incorrect attempts reached. Request a new OTP to try again."
+          : e instanceof Error
+            ? e.message
+            : "The OTP is incorrect or expired.",
+      );
     } finally {
       setBusy(false);
     }
@@ -283,6 +374,22 @@ export default function CustomerAuth({
     ][]) {
       if (!form[field].trim()) errors[field] = `${label} is required.`;
     }
+    if (form.firstName.trim() && !isValidCustomerName(form.firstName)) {
+      errors.firstName = `Use letters and spaces only, up to ${CUSTOMER_NAME_MAX_LENGTH} characters.`;
+    }
+    if (form.lastName.trim() && !isValidCustomerName(form.lastName)) {
+      errors.lastName = `Use letters and spaces only, up to ${CUSTOMER_NAME_MAX_LENGTH} characters.`;
+    }
+    if (form.locality.trim()) {
+      if (form.locality.trim().length < CUSTOMER_LOCALITY_MIN_LENGTH) {
+        errors.locality = `Locality must be at least ${CUSTOMER_LOCALITY_MIN_LENGTH} characters.`;
+      } else if (form.locality.length > CUSTOMER_LOCALITY_MAX_LENGTH) {
+        errors.locality = `Locality must be no more than ${CUSTOMER_LOCALITY_MAX_LENGTH} characters.`;
+      } else if (!isValidCustomerLocality(form.locality)) {
+        errors.locality =
+          "Use letters, numbers, spaces, hyphens, commas, / or .; include at least one letter or number.";
+      }
+    }
     if (form.pincode && !validPincode) {
       errors.pincode = "PIN code must be exactly 6 digits.";
     }
@@ -370,8 +477,8 @@ export default function CustomerAuth({
                 }}
               />
             </div>
-            <p className="mp-helper">OTP will be sent to your mobile number.</p>
             {fieldErrors.mobile && <p id="mobile-error" className="mp-error" role="alert">{fieldErrors.mobile}</p>}
+            <p className="mp-helper">OTP will be sent to your mobile number.</p>
             {error && <p className="mp-error" role="alert">{error}</p>}
             <button className="mp-primary-button" disabled={busy}>
               {busy ? "Please wait..." : "Get OTP"}
@@ -382,9 +489,9 @@ export default function CustomerAuth({
 
         {step === "otp" && (
           <form onSubmit={verifyOtp} className="mp-form" noValidate>
-            <h2>Verify your number</h2>
-            <p className="mp-intro">+91 {normalizedMobile} Enter your OTP.</p>
-            <label className="mp-label" htmlFor="otp">OTP *</label>
+            <h2>Verify your mobile number</h2>
+            <p className="mp-intro">+91 {maskedMobile}</p>
+            <label className="mp-label" htmlFor="otp">Enter 6-digit OTP sent to this mobile number*</label>
             <input
               id="otp"
               className="mp-text-input mp-otp-input"
@@ -392,19 +499,52 @@ export default function CustomerAuth({
               aria-describedby={fieldErrors.otp ? "otp-error" : undefined}
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
+              pattern={`[0-9]{${OTP_LENGTH}}`}
               placeholder="Enter 6-digit OTP"
               required
+              maxLength={OTP_LENGTH}
               value={otp}
               onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setOtp(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH));
                 setFieldErrors((current) => ({ ...current, otp: undefined }));
                 setError("");
               }}
             />
             {fieldErrors.otp && <p id="otp-error" className="mp-error" role="alert">{fieldErrors.otp}</p>}
+            <p className="mp-field-hint" role="timer">
+              {otpVerified
+                ? "Your mobile number is verified."
+                : otpSecondsRemaining > 0
+                  ? `OTP expires in ${formatCountdown(otpSecondsRemaining)}.`
+                  : "OTP expired. Request a new OTP to continue."}
+            </p>
             {error && <p className="mp-error" role="alert">{error}</p>}
-            <button className="mp-primary-button" disabled={busy}>
+            <button
+              className="mp-text-button"
+              type="button"
+              onClick={resendOtp}
+              disabled={
+                busy ||
+                otpVerified ||
+                resendSecondsRemaining > 0 ||
+                resendAttempts >= MAX_OTP_RESENDS
+              }
+            >
+              {resendAttempts >= MAX_OTP_RESENDS
+                ? "Resend limit reached"
+                : resendSecondsRemaining > 0
+                  ? `Resend OTP in 00:${String(resendSecondsRemaining).padStart(2, "0")}`
+                  : "Resend OTP"}
+            </button>
+            <button
+              className="mp-primary-button"
+              disabled={
+                busy ||
+                (!otpVerified &&
+                  (otpSecondsRemaining === 0 ||
+                    incorrectOtpAttempts >= MAX_INCORRECT_OTP_ATTEMPTS))
+              }
+            >
               {busy ? "Verifying..." : otpVerified ? "Continue" : "Verify OTP"}
             </button>
             <button type="button" className="mp-text-button" onClick={() => { setStep("mobile"); setMobile(""); setOtp(""); setOtpVerified(false); setFieldErrors({}); setError(""); }}>
@@ -421,12 +561,12 @@ export default function CustomerAuth({
             <div className="mp-field-grid">
               <div>
                 <label className="mp-label" htmlFor="firstName">First name *</label>
-                <input id="firstName" className="mp-text-input" aria-invalid={Boolean(fieldErrors.firstName)} aria-describedby={fieldErrors.firstName ? "firstName-error" : undefined} autoComplete="given-name" maxLength={80} value={form.firstName} onChange={(e) => updateField("firstName", e.target.value)} placeholder="First name" required />
+                <input id="firstName" className="mp-text-input" aria-invalid={Boolean(fieldErrors.firstName)} aria-describedby={fieldErrors.firstName ? "firstName-error" : undefined} autoComplete="given-name" maxLength={CUSTOMER_NAME_MAX_LENGTH} value={form.firstName} onChange={(e) => updateField("firstName", sanitizeCustomerName(e.target.value))} placeholder="First name" required />
                 {fieldErrors.firstName && <p id="firstName-error" className="mp-error" role="alert">{fieldErrors.firstName}</p>}
               </div>
               <div>
                 <label className="mp-label" htmlFor="lastName">Last name *</label>
-                <input id="lastName" className="mp-text-input" aria-invalid={Boolean(fieldErrors.lastName)} aria-describedby={fieldErrors.lastName ? "lastName-error" : undefined} autoComplete="family-name" maxLength={80} value={form.lastName} onChange={(e) => updateField("lastName", e.target.value)} placeholder="Last name" required />
+                <input id="lastName" className="mp-text-input" aria-invalid={Boolean(fieldErrors.lastName)} aria-describedby={fieldErrors.lastName ? "lastName-error" : undefined} autoComplete="family-name" maxLength={CUSTOMER_NAME_MAX_LENGTH} value={form.lastName} onChange={(e) => updateField("lastName", sanitizeCustomerName(e.target.value))} placeholder="Last name" required />
                 {fieldErrors.lastName && <p id="lastName-error" className="mp-error" role="alert">{fieldErrors.lastName}</p>}
               </div>
             </div>
@@ -488,7 +628,7 @@ export default function CustomerAuth({
 
             <div>
               <label className="mp-label" htmlFor="locality">Locality / Area / Village *</label>
-              <input id="locality" className="mp-text-input" aria-invalid={Boolean(fieldErrors.locality)} aria-describedby={fieldErrors.locality ? "locality-error" : undefined} autoComplete="address-line2" maxLength={240} value={form.locality} onChange={(e) => updateField("locality", e.target.value)} placeholder="Colony, sector, mohalla or village" required />
+              <input id="locality" className="mp-text-input" aria-invalid={Boolean(fieldErrors.locality)} aria-describedby={fieldErrors.locality ? "locality-error" : undefined} autoComplete="address-line2" maxLength={CUSTOMER_LOCALITY_MAX_LENGTH} value={form.locality} onChange={(e) => updateField("locality", sanitizeCustomerLocality(e.target.value))} placeholder="Colony, sector, mohalla or village" required />
               {fieldErrors.locality && <p id="locality-error" className="mp-error" role="alert">{fieldErrors.locality}</p>}
             </div>
 

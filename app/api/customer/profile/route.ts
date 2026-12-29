@@ -1,4 +1,8 @@
 import { apiError, apiSuccess, readJsonObject, requireUserApi } from "@/lib/admin-api";
+import {
+  isValidCustomerLocality,
+  isValidCustomerName,
+} from "@/lib/customer-profile-validation";
 
 type CustomerProfileInput = {
   firstName: string;
@@ -39,6 +43,14 @@ function getProfileInput(value: Record<string, unknown>): CustomerProfileInput |
     return null;
   }
 
+  if (
+    !isValidCustomerName(value.firstName) ||
+    !isValidCustomerName(value.lastName) ||
+    !isValidCustomerLocality(value.locality)
+  ) {
+    return null;
+  }
+
   const input: CustomerProfileInput = {
     firstName: value.firstName.trim(),
     lastName: value.lastName.trim(),
@@ -54,13 +66,9 @@ function getProfileInput(value: Record<string, unknown>): CustomerProfileInput |
   if (
     !/^[0-9]{10}$/.test(input.mobile) ||
     !/^[0-9]{6}$/.test(input.pincode) ||
-    input.firstName.length + input.lastName.length + 1 > 160 ||
-    input.firstName.length > 80 ||
-    input.lastName.length > 80 ||
-    input.state.length > 120 ||
-    input.district.length > 120 ||
-    input.town.length > 120 ||
-    input.locality.length > 240
+    input.state.length > 100 ||
+    input.district.length > 100 ||
+    input.town.length > 100
   ) {
     return null;
   }
