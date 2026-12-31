@@ -38,8 +38,12 @@ environment variables.
    `product_variants.status` is a generated column.
 3. Apply `migrations/20261211170000_product_varieties.sql` and
    `migrations/20261211171500_limit_product_varieties.sql` to configure the
-   admin-readable list with `Saree` and `Suit`. New products must use one of
-   those values; existing products with other varieties remain unchanged.
+   variety list, initially seeded with `Saree` and `Suit`. Add new variety
+   names to `public.product_varieties` to make them available in the admin
+   product editor and storefront filters. Then apply
+   `migrations/20261230120000_public_product_varieties.sql` to allow the
+   storefront to read variety names; public access is read-only. Existing
+   products with other varieties remain unchanged.
 4. Apply `migrations/20261211173000_product_variant_input_validation.sql` to
    enforce whole-rupee prices from 100 to 50,000, quantity up to 999, and
    optional variant sizes.

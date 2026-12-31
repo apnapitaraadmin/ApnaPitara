@@ -32,22 +32,29 @@ function errorResponse(message: string, status = 500) {
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
-  const { data: productRows, error: productError } = await supabase
-    .from("products")
-    .select("id,product_name,variety")
-    .eq("status", "published")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [productsResult, varietiesResult] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id,product_name,variety")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase.from("product_varieties").select("variety").order("variety"),
+  ]);
 
-  if (productError) {
-    console.error("Could not load published storefront products.", productError);
+  if (productsResult.error || varietiesResult.error) {
+    console.error("Could not load storefront products or varieties.", {
+      products: productsResult.error,
+      varieties: varietiesResult.error,
+    });
     return errorResponse("Published products could not be loaded.");
   }
 
-  const products = (productRows ?? []) as ProductRow[];
+  const products = (productsResult.data ?? []) as ProductRow[];
+  const varieties = (varietiesResult.data ?? []).map(({ variety }) => variety);
   if (products.length === 0) {
     return Response.json(
-      { products: [], imageWarning: false },
+      { products: [], varieties, imageWarning: false },
       { headers: responseHeaders },
     );
   }
@@ -163,7 +170,7 @@ export async function GET() {
   });
 
   return Response.json(
-    { products: storefrontProducts, imageWarning },
+    { products: storefrontProducts, varieties, imageWarning },
     { headers: responseHeaders },
   );
 }

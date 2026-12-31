@@ -19,6 +19,12 @@ type Product = {
   inStock: boolean;
 };
 
+type StorefrontCatalog = {
+  products: Product[];
+  varieties: string[];
+  imageWarning: boolean;
+};
+
 type FooterItem = {
   label: string;
   href?: string;
@@ -48,7 +54,7 @@ function isProduct(value: unknown): value is Product {
 
 function isStorefrontCatalog(
   value: unknown,
-): value is { products: Product[]; imageWarning: boolean } {
+): value is StorefrontCatalog {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
@@ -57,6 +63,8 @@ function isStorefrontCatalog(
   return (
     Array.isArray(catalog.products) &&
     catalog.products.every(isProduct) &&
+    Array.isArray(catalog.varieties) &&
+    catalog.varieties.every((variety) => typeof variety === "string") &&
     typeof catalog.imageWarning === "boolean"
   );
 }
@@ -111,194 +119,6 @@ function FooterLink({ item }: { item: FooterItem }) {
     </Link>
   );
 }
-
-const products: Product[] = [
-  {
-    name: "Elegant Pink Suit",
-    price: 1299,
-    oldPrice: 1899,
-    category: "Printed",
-    color: "#e8d8ca",
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Royal Blue Suit",
-    price: 1899,
-    oldPrice: 2599,
-    category: "Festive",
-    color: "#d8c4ce",
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Pink Embroidered Suit",
-    price: 899,
-    oldPrice: 1299,
-    category: "Daily Wear",
-    color: "#d8dfce",
-    image: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Classic Navy Suit",
-    price: 1499,
-    oldPrice: 2199,
-    category: "Printed",
-    color: "#e7d9b9",
-    image: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Marigold Festive Suit",
-    price: 2199,
-    oldPrice: 2999,
-    category: "Festive",
-    color: "#f1dcc1",
-    image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Sage Green Cotton Suit",
-    price: 1099,
-    oldPrice: 1599,
-    category: "Daily Wear",
-    color: "#dce5d6",
-    image: "https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Midnight Floral Suit",
-    price: 1699,
-    oldPrice: 2299,
-    category: "Printed",
-    color: "#d9d5dc",
-    image: "https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Ruby Celebration Suit",
-    price: 2499,
-    oldPrice: 3299,
-    category: "Festive",
-    color: "#ead2cf",
-    image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=700&q=85",
-    inStock: false,
-  },
-  {
-    name: "Ivory Garden Suit",
-    price: 1499,
-    oldPrice: 1999,
-    category: "Printed",
-    color: "#eee5d4",
-    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Rosewood Embroidered Suit",
-    price: 1999,
-    oldPrice: 2799,
-    category: "Embroidered",
-    color: "#e9d4d5",
-    image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Indigo Block Print Suit",
-    price: 1399,
-    oldPrice: 1899,
-    category: "Printed",
-    color: "#d4dce5",
-    image: "https://images.unsplash.com/photo-1551232864-3f0890e580d9?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Peach Everyday Suit",
-    price: 999,
-    oldPrice: 1499,
-    category: "Daily Wear",
-    color: "#f1ddd4",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Emerald Occasion Suit",
-    price: 2699,
-    oldPrice: 3499,
-    category: "Festive",
-    color: "#d2dfd5",
-    image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Lavender Meadow Suit",
-    price: 1599,
-    oldPrice: 2199,
-    category: "Printed",
-    color: "#e2d9e9",
-    image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Golden Thread Suit",
-    price: 2899,
-    oldPrice: 3799,
-    category: "Embroidered",
-    color: "#eee0bd",
-    image: "https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=700&q=85",
-    inStock: false,
-  },
-  {
-    name: "Terracotta Day Suit",
-    price: 1199,
-    oldPrice: 1699,
-    category: "Daily Wear",
-    color: "#eed8cb",
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Pearl White Suit",
-    price: 1799,
-    oldPrice: 2399,
-    category: "Embroidered",
-    color: "#eee9df",
-    image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Mulberry Print Suit",
-    price: 1499,
-    oldPrice: 2099,
-    category: "Printed",
-    color: "#e6d5dc",
-    image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Peacock Blue Suit",
-    price: 2399,
-    oldPrice: 3199,
-    category: "Festive",
-    color: "#d3e1e1",
-    image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-  {
-    name: "Blush Cotton Suit",
-    price: 1199,
-    oldPrice: 1699,
-    category: "Daily Wear",
-    color: "#efd9dc",
-    image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=700&q=85",
-    inStock: true,
-  },
-];
-
-const heroSlides = products.slice(0, 10).map(({ name, image }) => ({
-  name,
-  image,
-}));
 
 function ProductImage({
   product,
@@ -399,6 +219,9 @@ export default function Home() {
   const [publishedProducts, setPublishedProducts] = useState<Product[] | null>(
     null,
   );
+  const [publishedVarieties, setPublishedVarieties] = useState<string[] | null>(
+    null,
+  );
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogImageWarning, setCatalogImageWarning] = useState(false);
   const [category, setCategory] = useState("All");
@@ -409,7 +232,7 @@ export default function Home() {
   const [minimumPrice, setMinimumPrice] = useState("");
   const [maximumPrice, setMaximumPrice] = useState("");
   const [priceSort, setPriceSort] = useState("featured");
-  const [failedHeroSlide, setFailedHeroSlide] = useState<number | null>(null);
+  const [failedHeroSlide, setFailedHeroSlide] = useState<string | null>(null);
   const [currentHeroSlide, setCurrentHeroSlide] = useState(0);
   const [heroAutoplayPaused, setHeroAutoplayPaused] = useState(false);
   const [heroHovered, setHeroHovered] = useState(false);
@@ -432,6 +255,10 @@ export default function Home() {
   );
   const recentlyAddedProductRef = useRef<string | null>(null);
   const feedbackTimeoutRef = useRef<number | null>(null);
+  const heroSlides = (publishedProducts ?? [])
+    .filter((product) => product.image)
+    .slice(0, 10);
+  const heroProduct = heroSlides[currentHeroSlide] ?? heroSlides[0];
 
   useEffect(() => {
     let active = true;
@@ -513,6 +340,7 @@ export default function Home() {
 
         if (active) {
           setPublishedProducts(result.products);
+          setPublishedVarieties(result.varieties);
           setCatalogImageWarning(result.imageWarning);
         }
       } catch (error) {
@@ -569,6 +397,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (heroSlides.length <= 1) return;
     if (
       heroAutoplayPaused ||
       heroHovered ||
@@ -589,6 +418,7 @@ export default function Home() {
     heroFocused,
     heroHovered,
     prefersReducedMotion,
+    heroSlides.length,
   ]);
 
   useEffect(() => {
@@ -677,18 +507,9 @@ export default function Home() {
     setFilterOpen(false);
   }
 
-  // Show nothing while loading, so sample items don't flash and then change.
   const catalogLoading = publishedProducts === null && !catalogError;
-  // Use the sample catalogue if nothing is published or loading failed.
-  const catalogProducts = catalogLoading
-    ? []
-    : publishedProducts?.length
-      ? publishedProducts
-      : products;
-  const categories = [
-    "All",
-    ...new Set(catalogProducts.map((product) => product.category)),
-  ];
+  const catalogProducts = publishedProducts ?? [];
+  const categories = ["All", ...new Set(publishedVarieties ?? [])];
   const categoryProducts =
     category === "All"
       ? catalogProducts
@@ -722,7 +543,7 @@ export default function Home() {
           role="alert"
           className="mx-auto mt-3 max-w-7xl px-4 text-sm text-amber-800 sm:px-5"
         >
-          Published products could not be loaded; showing the sample catalogue.
+          Products could not be loaded from the database.
           {" "}{catalogError}
         </p>
       )}
@@ -1133,26 +954,26 @@ export default function Home() {
           aria-roledescription="carousel"
           aria-label="Apna Pitara collection highlights"
         >
-          {failedHeroSlide === currentHeroSlide ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#d9b9a5] via-[#9e6870] to-[#6e263c]">
-              <span className="font-serif text-8xl text-white/25" aria-hidden="true">
-                A
-              </span>
-            </div>
-          ) : (
+          {heroProduct && failedHeroSlide !== heroProduct.image ? (
             <Image
-              key={heroSlides[currentHeroSlide].image}
-              src={heroSlides[currentHeroSlide].image}
-              alt={`${heroSlides[currentHeroSlide].name} from the Apna Pitara collection`}
+              key={heroProduct.image}
+              src={heroProduct.image}
+              alt={`${heroProduct.name} from the Apna Pitara collection`}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
               className="hero-slide-image object-cover object-center"
               priority={currentHeroSlide === 0}
-              onError={() => setFailedHeroSlide(currentHeroSlide)}
+              onError={() => setFailedHeroSlide(heroProduct.image)}
             />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#d9b9a5] via-[#9e6870] to-[#6e263c]">
+              <span className="font-serif text-3xl tracking-[0.2em] text-white/50" aria-hidden="true">
+                APNA PITARA
+              </span>
+            </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#27151b]/85 via-[#27151b]/15 to-[#27151b]/10" />
-          
+
           <div className="relative z-10 w-full px-7 pb-9 text-white md:px-12 md:pb-12">
             <p className="text-[11px] tracking-[0.2em] text-white/85">
               MADE FOR YOUR EVERY MOMENT
@@ -1165,7 +986,7 @@ export default function Home() {
                 <span className="h-px w-9 bg-white/70" />
                 <p className="text-[11px] tracking-[0.25em]">Mann Ki Pasand</p>
               </div>
-              <div
+              {heroSlides.length > 1 && <div
                 className="flex items-center gap-2"
                 role="group"
                 aria-label="Slideshow controls"
@@ -1243,7 +1064,7 @@ export default function Home() {
                     </svg>
                   )}
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -1376,21 +1197,27 @@ export default function Home() {
           </div>
         ) : catalogLoading ? null : (
           <div className="border border-[#eee3da] bg-white px-6 py-14 text-center">
-            <p className="font-serif text-2xl text-[#6e263c]">No products found</p>
-            <p className="mt-2 text-sm text-gray-500">
-              Try another product name.
+            <p className="font-serif text-2xl text-[#6e263c]">
+              {catalogError ? "Products are unavailable" : "No products found"}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setCategory("All");
-                setVisibleCount(8);
-              }}
-              className="mt-5 text-sm font-semibold text-[#6e263c] underline underline-offset-4"
-            >
-              Clear search and filters
-            </button>
+            <p className="mt-2 text-sm text-gray-500">
+              {catalogError
+                ? "Please try again later."
+                : "Try another product name."}
+            </p>
+            {!catalogError && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setCategory("All");
+                  setVisibleCount(8);
+                }}
+                className="mt-5 text-sm font-semibold text-[#6e263c] underline underline-offset-4"
+              >
+                Clear search and filters
+              </button>
+            )}
           </div>
         )}
         {visibleProducts.length < filteredProducts.length && (
